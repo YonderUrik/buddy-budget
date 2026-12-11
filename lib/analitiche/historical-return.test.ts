@@ -70,8 +70,9 @@ describe("historicalReturn", () => {
 
   it("tiene conto dell'inflazione osservata se l'indice copre il periodo", () => {
     const inflation = [
-      { month: "2025-10", value: 100 },
-      { month: "2026-10", value: 103 },
+      // Base: the month closed before 12 Oct 2025; end: the last month closed by 12 Oct 2026.
+      { month: "2025-09", value: 100 },
+      { month: "2026-09", value: 103 },
     ];
     const r = historicalReturn(input([buy("2025-04-01", 100, 100)], [price("2025-10-01", 100), price("2026-10-09", 105)], { inflation, window: { fromKey: "2025-10-12", toKey: "2026-10-12" } }));
     expect(r.status === "ok" ? r.real : null).toBeCloseTo(1.05 / 1.03 - 1, 2);

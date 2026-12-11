@@ -92,7 +92,7 @@ describe("valori noti", () => {
 
   it("rendimento reale: +10% con inflazione al 3% è +6,80%", () => {
     expect(realReturn(0.1, 0.03)).toBeCloseTo(0.0679612, 6);
-    expect(inflationBetween([{ month: "2025-01", value: 100 }, { month: "2026-01", value: 103 }], "2025-01-10", "2026-01-31")!.rate).toBeCloseTo(0.03);
+    expect(inflationBetween([{ month: "2024-12", value: 100 }, { month: "2025-12", value: 103 }], "2025-01-10", "2026-01-15")!.rate).toBeCloseTo(0.03);
   });
 });
 

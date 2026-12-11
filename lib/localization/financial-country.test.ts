@@ -15,8 +15,8 @@ it("preserves inflation and real return across a consistent reference-base chang
   const { inflationBetween, realReturn } = await import("@/lib/calc/returns");
   const old = [{ month: "2025-12", value: 130 }, { month: "2026-01", value: 132.6 }];
   const rebased = old.map(p => ({ ...p, value: p.value / 1.3 }));
-  const previous = inflationBetween(old, "2025-12-01", "2026-02-01")!;
-  const current = inflationBetween(rebased, "2025-12-01", "2026-02-01")!;
+  const previous = inflationBetween(old, "2026-01-01", "2026-02-01")!;
+  const current = inflationBetween(rebased, "2026-01-01", "2026-02-01")!;
   expect(current.rate).toBeCloseTo(0.02);
   expect(current.rate).toBeCloseTo(previous.rate);
   expect(realReturn(0.1, current.rate)).toBeCloseTo(realReturn(0.1, previous.rate));

@@ -105,7 +105,7 @@ export function ReturnsCard({ returns, inspected, onInspect, onSelectRange, benc
           periodLabel={dates}
           note={real ? tr("Inflazione ({2}) {0} fino a {1}", {2: inflationCountry, 0: formatSignedPct(real.inflation), 1: formatMonthLabel(real.throughMonth).toLowerCase()}) : tr("Dati sull’inflazione insufficienti per questo intervallo.")}
           description={tr("Il TWR dopo l’effetto dell’inflazione.")}
-          hint={tr("Corregge il rendimento TWR per l’aumento dei prezzi nel paese del prodotto ({0}, indice Eurostat). Un valore positivo indica un aumento del potere d’acquisto. È una stima che usa l’ultimo dato mensile di inflazione disponibile: la data è indicata sotto il numero. Non è la linea del grafico.", {0: inflationCountry})}
+          hint={tr("Corregge il rendimento TWR per l’aumento dei prezzi nel paese del prodotto ({0}, indice Eurostat), in modo composto. L’inflazione parte dall’ultimo mese chiuso prima dell’inizio del periodo (dicembre, per un periodo dal 1° gennaio) e arriva all’ultimo mese pubblicato, indicato sotto il numero. Un valore positivo indica un aumento del potere d’acquisto. Non è la linea del grafico.", {0: inflationCountry})}
         />}
         {comparison ? <ReturnMetric
           label={benchmarkSuggestion ? tr("Indice · {0}", { 0: benchmarkSuggestion.label }) : comparison.instrument.name}

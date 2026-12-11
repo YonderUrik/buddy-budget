@@ -116,13 +116,33 @@ describe("inflazione", () => {
     { month: "2026-01", value: 102 },
   ];
 
-  it("usa il mese di inizio e l'ultimo mese disponibile entro la fine", () => {
-    expect(inflationBetween(points, "2025-01-15", "2026-03-10")).toEqual({ rate: expect.closeTo(0.02), throughMonth: "2026-01" });
+  it("starts from the month closed before the period and ends at the last closed month available", () => {
+    // From 15 Feb 2025 the base is January; on 10 Mar 2026 the last closed month is February, published up to January.
+    expect(inflationBetween(points, "2025-02-15", "2026-03-10")).toEqual({ rate: expect.closeTo(0.02), throughMonth: "2026-01" });
   });
 
-  it("senza il mese di inizio o senza un mese successivo non c'è inflazione", () => {
-    expect(inflationBetween(points, "2024-12-01", "2026-03-10")).toBeNull();
-    expect(inflationBetween(points, "2026-01-05", "2026-01-30")).toBeNull();
+  it("a period from 1 January counts January's own change (base December)", () => {
+    // Eurostat HICP Italy, 2015=100 rebased to 2025=100: Dec 2025 100.5, Jan 2026 99.5 (sales), Nov 2026 105.9.
+    const italy = [
+      { month: "2025-12", value: 100.5 },
+      { month: "2026-01", value: 99.5 },
+      { month: "2026-11", value: 105.9 },
+    ];
+    const range = inflationBetween(italy, "2026-01-01", "2026-12-11")!;
+    expect(range.rate).toBeCloseTo(105.9 / 100.5 - 1, 10);
+    expect(range.throughMonth).toBe("2026-11");
+    expect(realReturn(0.049, range.rate)).toBeCloseTo(-0.0043, 3);
+  });
+
+  it("the end month is used only once it has closed", () => {
+    const monthly = [{ month: "2025-12", value: 100 }, { month: "2026-01", value: 101 }, { month: "2026-02", value: 102 }];
+    expect(inflationBetween(monthly, "2026-01-01", "2026-02-27")!.throughMonth).toBe("2026-01");
+    expect(inflationBetween(monthly, "2026-01-01", "2026-02-28")!.throughMonth).toBe("2026-02");
+  });
+
+  it("senza il mese base o senza un mese successivo non c'è inflazione", () => {
+    expect(inflationBetween(points, "2025-01-01", "2026-03-10")).toBeNull();
+    expect(inflationBetween(points, "2025-02-05", "2025-02-27")).toBeNull();
   });
 
   it("il rendimento reale toglie l'inflazione in modo composto", () => {
@@ -183,7 +203,7 @@ describe("computePortfolioReturns", () => {
       today,
       benchmark: INDEX,
       inflation: [
-        { month: "2025-01", value: 100 },
+        { month: "2024-12", value: 100 },
         { month: "2025-12", value: 102 },
       ],
     })!;

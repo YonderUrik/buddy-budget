@@ -178,17 +178,37 @@ export interface InflationPoint {
   value: number;
 }
 
-/** Inflazione tra il mese di `fromKey` e l'ultimo mese disponibile non oltre `toKey`, o null se non basta il dato. */
+/** `YYYY-MM` of the month before `month`. */
+function previousMonth(month: string): string {
+  const [year, m] = month.split("-").map(Number);
+  return new Date(Date.UTC(year, m - 2, 1)).toISOString().slice(0, 7);
+}
+
+/** Last calendar month that has fully ended by the end of `dateKey`: its own month on the last day, else the one before. */
+function lastClosedMonth(dateKey: string): string {
+  const month = dateKey.slice(0, 7);
+  const [year, m, day] = dateKey.split("-").map(Number);
+  const lastDay = new Date(Date.UTC(year, m, 0)).getUTCDate();
+  return day === lastDay ? month : previousMonth(month);
+}
+
+/**
+ * Inflation over the period `fromKey`–`toKey` (both included), or null without enough data.
+ *
+ * A monthly HICP value is read as the price level at the end of that month, so the period starts from the last month
+ * closed before `fromKey` (December for a period starting on 1 January: January's own rise counts) and ends at the last
+ * month closed by `toKey`, or the latest one published before it. `throughMonth` says where the data stops.
+ */
 export function inflationBetween(
   points: InflationPoint[],
   fromKey: string,
   toKey: string
 ): { rate: number; throughMonth: string } | null {
-  const fromMonth = fromKey.slice(0, 7);
-  const toMonth = toKey.slice(0, 7);
+  const baseMonth = previousMonth(fromKey.slice(0, 7));
+  const endMonth = lastClosedMonth(toKey);
   const sorted = [...points].sort((a, b) => a.month.localeCompare(b.month));
-  const start = sorted.find((p) => p.month === fromMonth);
-  const end = [...sorted].reverse().find((p) => p.month <= toMonth);
+  const start = sorted.find((p) => p.month === baseMonth);
+  const end = [...sorted].reverse().find((p) => p.month <= endMonth);
   if (!start || !end || end.month <= start.month || start.value <= 0) return null;
   return { rate: end.value / start.value - 1, throughMonth: end.month };
 }

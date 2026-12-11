@@ -102,10 +102,11 @@ export function ReturnsCard({ returns, inspected, onInspect, onSelectRange, benc
         {features.inflation && <ReturnMetric
           label={tr("Potere d’acquisto · Reale")}
           value={real?.value ?? null}
+          annual={real?.annual ?? null}
           periodLabel={dates}
-          note={real ? tr("Inflazione ({2}) {0} fino a {1}", {2: inflationCountry, 0: formatSignedPct(real.inflation), 1: formatMonthLabel(real.throughMonth).toLowerCase()}) : tr("Dati sull’inflazione insufficienti per questo intervallo.")}
+          note={real ? tr("Inflazione ({2}) {0} da {3} a {1}", {2: inflationCountry, 0: formatSignedPct(real.inflation), 3: formatMonthLabel(real.fromMonth).toLowerCase(), 1: formatMonthLabel(real.throughMonth).toLowerCase()}) : tr("Dati sull’inflazione insufficienti per questo intervallo.")}
           description={tr("Il TWR dopo l’effetto dell’inflazione.")}
-          hint={tr("Corregge il rendimento TWR per l’aumento dei prezzi nel paese del prodotto ({0}, indice Eurostat), in modo composto. L’inflazione parte dall’ultimo mese chiuso prima dell’inizio del periodo (dicembre, per un periodo dal 1° gennaio) e arriva all’ultimo mese pubblicato, indicato sotto il numero. Un valore positivo indica un aumento del potere d’acquisto. Non è la linea del grafico.", {0: inflationCountry})}
+          hint={tr("Corregge il rendimento TWR per l’aumento dei prezzi nel paese del prodotto ({0}, indice Eurostat), in modo composto. L’indice è mensile: inizio e fine del periodo vanno al cambio di mese più vicino (un periodo dal 1° gennaio parte da dicembre) e, se l’ultimo mese non è ancora pubblicato, si usa il più recente. I mesi confrontati sono indicati sotto il numero. Un valore positivo indica un aumento del potere d’acquisto. Non è la linea del grafico.", {0: inflationCountry})}
         />}
         {comparison ? <ReturnMetric
           label={benchmarkSuggestion ? tr("Indice · {0}", { 0: benchmarkSuggestion.label }) : comparison.instrument.name}

@@ -116,9 +116,9 @@ describe("inflazione", () => {
     { month: "2026-01", value: 102 },
   ];
 
-  it("starts from the month closed before the period and ends at the last closed month available", () => {
-    // From 15 Feb 2025 the base is January; on 10 Mar 2026 the last closed month is February, published up to January.
-    expect(inflationBetween(points, "2025-02-15", "2026-03-10")).toEqual({ rate: expect.closeTo(0.02), throughMonth: "2026-01" });
+  it("compares the index months nearest to the period's ends, falling back to the latest published", () => {
+    // From 15 Feb 2025 the base is January; 10 Mar 2026 is nearest to the end of February, published only up to January.
+    expect(inflationBetween(points, "2025-02-15", "2026-03-10")).toEqual({ rate: expect.closeTo(0.02), fromMonth: "2025-01", throughMonth: "2026-01" });
   });
 
   it("a period from 1 January counts January's own change (base December)", () => {
@@ -134,10 +134,23 @@ describe("inflazione", () => {
     expect(realReturn(0.049, range.rate)).toBeCloseTo(-0.0043, 3);
   });
 
-  it("the end month is used only once it has closed", () => {
-    const monthly = [{ month: "2025-12", value: 100 }, { month: "2026-01", value: 101 }, { month: "2026-02", value: 102 }];
-    expect(inflationBetween(monthly, "2026-01-01", "2026-02-27")!.throughMonth).toBe("2026-01");
-    expect(inflationBetween(monthly, "2026-01-01", "2026-02-28")!.throughMonth).toBe("2026-02");
+  it("moves each end of the period to the nearest month boundary", () => {
+    const monthly = [
+      { month: "2025-12", value: 100 },
+      { month: "2026-01", value: 101 },
+      { month: "2026-02", value: 102 },
+      { month: "2026-03", value: 103 },
+    ];
+    // Start in the first half of January → December's index; in the second half → January's.
+    expect(inflationBetween(monthly, "2026-01-10", "2026-03-31")).toMatchObject({ fromMonth: "2025-12", throughMonth: "2026-03" });
+    expect(inflationBetween(monthly, "2026-01-20", "2026-03-31")).toMatchObject({ fromMonth: "2026-01", throughMonth: "2026-03" });
+    // End in the first half of March → February's index; in the second half → March's.
+    expect(inflationBetween(monthly, "2026-01-01", "2026-03-10")!.throughMonth).toBe("2026-02");
+    expect(inflationBetween(monthly, "2026-01-01", "2026-03-20")!.throughMonth).toBe("2026-03");
+    // An end month not published yet falls back to the latest one.
+    expect(inflationBetween(monthly, "2026-01-01", "2026-05-31")!.throughMonth).toBe("2026-03");
+    // Less than about half a month of index: nothing to compare.
+    expect(inflationBetween(monthly, "2026-02-01", "2026-02-10")).toBeNull();
   });
 
   it("senza il mese base o senza un mese successivo non c'è inflazione", () => {
@@ -216,6 +229,9 @@ describe("computePortfolioReturns", () => {
     expect(returns.moneyWeighted!).toBeGreaterThan(0.1);
     expect(returns.real!.value).toBeCloseTo(1.21 / 1.02 - 1);
     expect(returns.real!.throughMonth).toBe("2025-12");
+    expect(returns.real!.fromMonth).toBe("2024-12");
+    // A period of a year or more also gets the yearly equivalent of the real return.
+    expect(returns.real!.annual).toBeCloseTo(annualize(1.21 / 1.02 - 1, returns.days)!);
     expect(returns.benchmarkStatus).toBe("ok");
     expect(returns.benchmark!.twr).toBeCloseTo(0.1);
     // 1000 → 20 quote a 50, 1100 → 22 quote a 50 (ultimo prezzo noto): 42 quote a 55.

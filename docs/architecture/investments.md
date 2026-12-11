@@ -198,18 +198,20 @@ Example. Base value 1,000 at a benchmark price of 50: 20 units. A 500 purchase a
 
 ### 4.9 Inflation-adjusted return
 
-[`inflationBetween`](../../lib/calc/returns.ts) reads each monthly HICP value as the price level at the end of that month. The base is the month closed before the period starts (the month before the first day's month); the end is the last month closed by the end of the period (its own month only on the last day), or the latest one published before it. [`realReturn`](../../lib/calc/returns.ts) deflates the period TWR:
+[`inflationBetween`](../../lib/calc/returns.ts) reads each monthly HICP value as the price level at the end of that month and moves each end of the period to the nearest month boundary (at most half a month off). A start in the first half of a month uses the previous month's index, one in the second half that month's; an end in the first half of a month uses the previous month's index, one in the second half that month's. When the end month is not published yet, the latest earlier month is used. [`realReturn`](../../lib/calc/returns.ts) deflates the period TWR, and from one year up the card also shows its yearly equivalent (`annualize(real, days)`, like TWR and MWR):
 
 ```text
-baseMonth = month before month(fromKey)
-endMonth  = latest published month <= last month closed by toKey
+baseMonth = month boundary nearest to the start of fromKey, as the month that closes there
+endMonth  = latest published month <= month boundary nearest to the end of toKey
 inflation = index(endMonth) / index(baseMonth) - 1
 real      = (1 + TWR) / (1 + inflation) - 1
 ```
 
-Example: TWR 10%, inflation 3%, real return `1.10 / 1.03 − 1 = 6.80%`. Worked example with real Eurostat data (Italy, 2025=100): for 1 Jan – 11 Dec 2026 the base is December 2025 (100.5) and the end November 2026 (105.9, December not yet published), inflation `105.9 / 100.5 − 1 = 5.37%`; a TWR of 4.9% gives `1.049 / 1.0537 − 1 = −0.45%`. Until 2026-12-11 the base was the first month of the period (January 2026, 99.5): it dropped January's change and, in Italy, started from the month of the winter sales, giving 6.43% and −1.4%.
+The note under the figure names both months («Inflazione (Italia) +5,4% da dicembre 2025 a novembre 2026»). Cases: 15 March – 11 December starts from February (15 March is nearer to 1 March) and ends at November; 20 March starts from March; a past range 1 March – 30 June 2025 compares February and June 2025; a range shorter than about half a month, or whose months fall on the same index (1–11 December), shows «Dati sull’inflazione insufficienti»; several years compound through the ratio of the two indices.
 
-Limits: the TWR runs to the end of the period while the index stops at the last published month (about one month behind), and the card says through which month; Eurostat publishes the 2025=100 index with one decimal (about ±0.05 points per value). Analitiche annualises the same real return over the period's days ([`historicalReturn`](../../lib/analitiche/historical-return.ts)): on its full-month windows the base and end months now cover all twelve months.
+Example: TWR 10%, inflation 3%, real return `1.10 / 1.03 − 1 = 6.80%`. Worked example with real Eurostat data (Italy, 2025=100): for 1 Jan – 11 Dec 2026 the base is December 2025 (100.5) and the end November 2026 (105.9; 11 December is nearer to the end of November, and December is not published anyway), inflation `105.9 / 100.5 − 1 = 5.37%`; a TWR of 4.9% gives `1.049 / 1.0537 − 1 = −0.45%`. Until 2026-12-11 the base was the first month of the period (January 2026, 99.5): it dropped January's change and, in Italy, started from the month of the winter sales, giving 6.43% and −1.4%.
+
+Limits: the TWR runs to the end of the period while the index stops at the nearest month boundary or the last published month (about one month behind), and the card says which months; Eurostat publishes the 2025=100 index with one decimal (about ±0.05 points per value). Analitiche annualises the same real return over the period's days ([`historicalReturn`](../../lib/analitiche/historical-return.ts)): on its full-month windows the base and end months now cover all twelve months.
 
 The index is loaded only when the product country has inflation enabled and the user's currency equals that country's currency ([`inflationAreaForCountry`](../../lib/localization/financial-country.ts)): Italy and Germany, EUR only.
 
@@ -362,7 +364,7 @@ The Portafoglio tab shows a navy leverage strip right under the portfolio hero (
 ## 6. Tests
 
 - [`lib/calc/investments.test.ts`](../../lib/calc/investments.test.ts): weighted average cost with fees, partial and full sells, bonds in % of face value, FX at the transaction rate, income net of taxes, `asOf` cut-off, splits and reverse splits, oversell detection, price precedence, summary, daily series.
-- [`lib/calc/returns.test.ts`](../../lib/calc/returns.test.ts): daily flows, TWR independent of deposit timing, total sale, income, XIRR on single and multiple flows and long periods, annualisation, inflation window (base month before the period, real Italian HICP example), benchmark simulation.
+- [`lib/calc/returns.test.ts`](../../lib/calc/returns.test.ts): daily flows, TWR independent of deposit timing, total sale, income, XIRR on single and multiple flows and long periods, annualisation, inflation window (nearest month boundaries, unpublished end month, real Italian HICP example), yearly real return, benchmark simulation.
 - [`lib/calc/returns.properties.test.ts`](../../lib/calc/returns.properties.test.ts): known values (Excel's XIRR example 37.34%, real return 6.80%) and randomised scenarios: TWR equals the price change when trading at the close, an identical benchmark matches the portfolio, daily gains add up to the total gain, heatmap periods compound to the TWR, a split does not change value or return.
 - [`lib/calc/risk.test.ts`](../../lib/calc/risk.test.ts), [`lib/calc/analytics-extras.test.ts`](../../lib/calc/analytics-extras.test.ts): statistics, observations per year, Sharpe with €STR, weekend filtering, drawdown and recovery, pair correlation, beta, Sortino, VaR/CVaR, risk contributions, concentration.
 - [`lib/calc/fx.test.ts`](../../lib/calc/fx.test.ts), [`lib/calc/costs.test.ts`](../../lib/calc/costs.test.ts), [`lib/investments/cost-impact.test.ts`](../../lib/investments/cost-impact.test.ts): EUR pivot and last-rate lookup; per-country stamp duty; reinvested costs and taxes, the four switch combinations, window independence, losses.

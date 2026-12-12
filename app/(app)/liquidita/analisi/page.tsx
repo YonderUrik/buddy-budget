@@ -3,7 +3,7 @@ import { localizedFormats } from "@/lib/localization/format";
 
 import { useLocalization } from "@/lib/localization/provider";
 
-/** Liquidità · Analisi: com'è andato il periodo (cifra, curva contro il solito), dove vanno i soldi, da dove arrivano, risparmio accumulato. */
+/** Liquidity analysis: period spending, income sources, and accumulated savings. */
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
@@ -13,6 +13,7 @@ import { LoadError } from "@/components/domain/shared";
 import { MoneyHero } from "@/components/domain/net-worth";
 import {
   LIQUIDITY_HREF,
+  MOVEMENTS_LIST_ID,
   PeriodStepper,
   SectionTitle,
   SoftRow,
@@ -39,6 +40,7 @@ import {
 import { computeMonthPace } from "@/lib/calc/month-pace";
 import { getTrendRange } from "@/lib/calc/movements";
 import { buildAnalysisSentence } from "@/lib/liquidity/analysis-sentence";
+import type { FlowMovementTarget } from "@/lib/liquidity/flow-movements";
 import { buildCumulativeSpend } from "@/lib/liquidity/spend-curve";
 
 import { monthKey } from "@/lib/calc/budget-plan";
@@ -56,7 +58,7 @@ export default function LiquiditaAnalisiPage() {
   const flowView = spendView === "percorso";
   const { data: session } = authClient.useSession();
   const currency = session?.user.currency ?? "EUR";
-  const { period, setPeriod, referenceDate, setReferenceDate, today: now, accountId, setCategoryId } = useLiquidity();
+  const { period, setPeriod, referenceDate, setReferenceDate, today: now, accountId, setCategoryId, setFlowSelection, setSearchText } = useLiquidity();
   const today = React.useMemo(() => startOfDay(now), [now]);
 
   React.useEffect(() => track("liquidity_tab_viewed", { tab: "analisi" }), []);
@@ -90,7 +92,7 @@ export default function LiquiditaAnalisiPage() {
     if (period === "mese" && monthPlan?.month === shownMonth) return new Map(monthPlan.categories.filter((c) => c.available > 0).map((c) => [c.categoryId, c.available]));
     return new Map(budgets.filter((b) => Number(b.monthlyAmount) > 0).map((b) => [b.categoryId, scaleBudgetForPeriod(Number(b.monthlyAmount), period)]));
   }, [budgets, period, monthPlan, shownMonth]);
-  const groups = React.useMemo<SpendGroup[]>(
+  const groups = React.useMemo(
     () =>
       ([...EXPENSE_GROUP_KEYS, UNCATEGORIZED_GROUP_KEY] as CategoryGroupKey[])
         .map((key) => {
@@ -104,7 +106,7 @@ export default function LiquiditaAnalisiPage() {
           };
         })
         .filter((g) => g.amount > 0)
-        .sort((x, y) => y.amount - x.amount),
+        .sort((x, y) => y.amount - x.amount) satisfies SpendGroup[],
     [breakdown, budgetById]
   );
   const sources = computeIncomeSources(scoped, categories, range);
@@ -114,8 +116,19 @@ export default function LiquiditaAnalisiPage() {
     [groups, tr]
   );
   const pickCategory = (id: string) => {
+    setFlowSelection(null);
     setCategoryId(id);
     router.push(LIQUIDITY_HREF);
+  };
+  const pickFlowMovements = (target: FlowMovementTarget) => {
+    const movementRange = target.kind !== "income" && today < range.to ? { ...range, to: today } : range;
+    setCategoryId(null);
+    setSearchText("");
+    setFlowSelection({ target, range: movementRange, period, fetchWindow: { from, to } });
+    router.push(`${LIQUIDITY_HREF}#${MOVEMENTS_LIST_ID}`);
+    track("liquidity_flow_movements_opened", {
+      scope: target.kind === "income" && target.categoryId !== undefined ? "source" : target.kind,
+    });
   };
   const savings = computeAccumulatedSavings(scoped, getTrendRange(period, referenceDate));
   const saved = savings.length > 0 ? savings[savings.length - 1].cumulative : 0;
@@ -162,14 +175,14 @@ export default function LiquiditaAnalisiPage() {
           <div className="mb-5">
             <SpendViewSwitch value={spendView} onChange={setSpendView} />
           </div>
-          {groups.length === 0 ? (
+          {groups.length === 0 && (!flowView || sources.length === 0) ? (
             <p className="text-text-2">{tr("Nessuna spesa da mostrare in questo periodo.")}</p>
           ) : flowView ? (
             <MoneyFlowView
               sources={flowSources}
               groups={flowGroups}
               formatValue={money}
-              onPickCategory={pickCategory}
+              onPickMovements={pickFlowMovements}
             />
           ) : (
             <SpendByGroup
@@ -192,6 +205,7 @@ export default function LiquiditaAnalisiPage() {
                     title={s.name}
                     hint={s.quotaPct !== null ? tr("{0}% delle entrate", {0: Math.round(s.quotaPct)}) : undefined}
                     end={<span className="font-heading font-semibold tabular-nums text-pos">{"+"}{money(s.amount)}</span>}
+                    onClick={() => pickFlowMovements({ kind: "income", categoryId: s.categoryId })}
                   />
                 ))}
               </div>

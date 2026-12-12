@@ -9,7 +9,7 @@
  * `REAL_CLOSES` when that shows. Government bonds and the hand-priced fund stay generic. Italy and Germany get the same
  * shape with their own bonds, broker and dividend taxes.
  */
-import { and, desc, eq, lte } from "drizzle-orm";
+import { and, asc, desc, eq, lte } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { accounts } from "@/lib/db/schema/accounts";
 import { brokerImportAccounts } from "@/lib/db/schema/broker-import-accounts";
@@ -147,13 +147,15 @@ export async function seedDemoInvestments({ userId, productCountry, text, rand, 
     return round2(grossEur * (foreignWithholding + local));
   };
 
-  // Exchange rates: real ones come from the ECB cron. Only an empty database (screenshots, a fresh self-hosted demo)
-  // gets invented ones, never mixed with real rows.
+  // Exchange rates: real ones come from the ECB cron. Invented ones only cover the days before the first real rate
+  // (all of them on an empty database: screenshots, a fresh self-hosted demo), so they never sit among real rows,
+  // and a database whose rates start after the demo's history (a recent install) still converts every operation.
   const fx = { USD: shaped(r, ...REAL_CLOSES.usdPerEur, 0.004), CHF: shaped(r, ...REAL_CLOSES.chfPerEur, 0.003) };
   for (const [currency, values] of Object.entries(fx)) {
-    const [existing] = await db.select({ id: fxRates.id }).from(fxRates).where(eq(fxRates.currency, currency)).limit(1);
-    if (existing) continue;
-    const rows = values.map((perEur, i) => ({ date: dateAgo(PRICE_DAYS - 1 - i), currency, perEur: perEur.toFixed(6), source: "ecb" as const }));
+    const [first] = await db.select({ date: fxRates.date }).from(fxRates).where(eq(fxRates.currency, currency)).orderBy(asc(fxRates.date)).limit(1);
+    const rows = values
+      .map((perEur, i) => ({ date: dateAgo(PRICE_DAYS - 1 - i), currency, perEur: perEur.toFixed(6), source: "ecb" as const }))
+      .filter((row) => !first || row.date < first.date);
     for (let i = 0; i < rows.length; i += 500) await db.insert(fxRates).values(rows.slice(i, i + 500)).onConflictDoNothing();
   }
   // Rates as the app will read them (real when present), for the operations' exchange rate.

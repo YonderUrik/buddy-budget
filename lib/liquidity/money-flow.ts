@@ -5,7 +5,8 @@
  * groups and sources the Analisi tab already computes.
  */
 
-import { UNCATEGORIZED_GROUP_KEY } from "@/lib/categories/groups";
+import { UNCATEGORIZED_GROUP_KEY, type CategoryGroupKey } from "@/lib/categories/groups";
+import type { FlowMovementTarget } from "./flow-movements";
 
 export interface FlowSource {
   id: string;
@@ -20,7 +21,7 @@ export interface FlowCategory {
 }
 
 export interface FlowGroup {
-  key: string;
+  key: CategoryGroupKey;
   label: string;
   /** CSS colour token of the group. */
   color: string;
@@ -38,9 +39,11 @@ export interface MoneyFlowNode {
   level: number;
   kind: "source" | "savings" | "income" | "group" | "saved" | "category";
   /** Group the node belongs to (groups and their categories). */
-  groupKey?: string;
+  groupKey?: CategoryGroupKey;
   /** Real category behind a category node (absent on «Altre» and carried-over nodes). */
   categoryId?: string;
+  /** Movements represented by this node. Synthetic totals and folded categories have no target. */
+  movementTarget?: FlowMovementTarget;
   /** Number of categories folded into an «Altre» node. */
   folded?: number;
   /** The node's name is written elsewhere (a group carried unchanged to the categories column). */
@@ -116,22 +119,23 @@ export function buildMoneyFlow(sources: readonly FlowSource[], groups: readonly 
   const links: MoneyFlowLink[] = [];
   const groupLevel = withSources ? 2 : 1;
   const savingsNode = (level: number): MoneyFlowNode => ({ id: "savings", label: labels.fromSavings, value: -saved, color: FROM_SAVINGS_COLOR, level, kind: "savings" });
+  const incomeTarget: FlowMovementTarget | undefined = income > 0 ? { kind: "income" } : undefined;
 
   if (withSources) {
     for (const s of sources) {
-      nodes.push({ id: `source:${s.id}`, label: s.name, value: s.amount, color: INCOME_COLOR, level: 0, kind: "source" });
+      nodes.push({ id: `source:${s.id}`, label: s.name, value: s.amount, color: INCOME_COLOR, level: 0, kind: "source", movementTarget: { kind: "income", categoryId: s.id } });
       links.push({ source: `source:${s.id}`, target: "income", value: s.amount, color: INCOME_COLOR });
     }
     if (saved < 0) {
       nodes.push(savingsNode(0));
       links.push({ source: "savings", target: "income", value: -saved, color: FROM_SAVINGS_COLOR });
     }
-    nodes.push({ id: "income", label: labels.income, value: moneyIn, color: INCOME_COLOR, level: 1, kind: "income" });
+    nodes.push({ id: "income", label: labels.income, value: moneyIn, color: INCOME_COLOR, level: 1, kind: "income", movementTarget: incomeTarget });
     for (const g of groups) links.push({ source: "income", target: `group:${g.key}`, value: g.amount, color: g.color });
   } else {
     // Without sources the income node holds only what came in; a deficit is a second starting node, and each group
     // takes from both in proportion.
-    if (income > 0) nodes.push({ id: "income", label: labels.income, value: income, color: INCOME_COLOR, level: 0, kind: "income" });
+    if (income > 0) nodes.push({ id: "income", label: labels.income, value: income, color: INCOME_COLOR, level: 0, kind: "income", movementTarget: incomeTarget });
     if (saved < 0) nodes.push(savingsNode(0));
     for (const g of groups) {
       if (saved >= 0) links.push({ source: "income", target: `group:${g.key}`, value: g.amount, color: g.color });
@@ -142,7 +146,7 @@ export function buildMoneyFlow(sources: readonly FlowSource[], groups: readonly 
     }
   }
 
-  for (const g of groups) nodes.push({ id: `group:${g.key}`, label: g.label, value: g.amount, color: g.color, level: groupLevel, kind: "group", groupKey: g.key });
+  for (const g of groups) nodes.push(groupNode(g, groupLevel));
   if (saved > 0) {
     nodes.push({ id: "saved", label: labels.saved, value: saved, color: SAVED_COLOR, level: groupLevel, kind: "saved" });
     links.push({ source: "income", target: "saved", value: saved, color: SAVED_COLOR });
@@ -155,7 +159,7 @@ export function buildMoneyFlow(sources: readonly FlowSource[], groups: readonly 
       if (leafless.includes(g.key)) {
         const node = nodes.find((n) => n.id === `group:${g.key}`);
         if (node) node.hideLabel = true;
-        nodes.push({ id: `category:pass:${g.key}`, label: g.label, value: g.amount, color: g.color, level, kind: "category", groupKey: g.key });
+        nodes.push({ ...groupNode(g, level), id: `category:pass:${g.key}`, kind: "category" });
         links.push({ source: `group:${g.key}`, target: `category:pass:${g.key}`, value: g.amount, color: g.color });
         continue;
       }
@@ -167,7 +171,7 @@ export function buildMoneyFlow(sources: readonly FlowSource[], groups: readonly 
         rest = [];
       }
       for (const c of shown) {
-        nodes.push({ id: `category:${c.id}`, label: c.name, value: c.amount, color: g.color, level, kind: "category", groupKey: g.key, categoryId: c.id });
+        nodes.push(categoryNode(c, g, level));
         links.push({ source: `group:${g.key}`, target: `category:${c.id}`, value: c.amount, color: g.color });
       }
       if (rest.length > 0) {
@@ -180,12 +184,20 @@ export function buildMoneyFlow(sources: readonly FlowSource[], groups: readonly 
   return { income, spent, saved, nodes, links };
 }
 
+function groupNode(group: FlowGroup, level: number): MoneyFlowNode {
+  return { id: `group:${group.key}`, label: group.label, value: group.amount, color: group.color, level, kind: "group", groupKey: group.key, movementTarget: { kind: "group", groupKey: group.key } };
+}
+
+function categoryNode(category: FlowCategory, group: FlowGroup, level: number): MoneyFlowNode {
+  return { id: `category:${category.id}`, label: category.name, value: category.amount, color: group.color, level, kind: "category", groupKey: group.key, categoryId: category.id, movementTarget: { kind: "expense", categoryId: category.id } };
+}
+
 /** Flow of one group into all its categories (the second step on the phone). */
 export function buildGroupFlow(group: FlowGroup): MoneyFlow {
-  const nodes: MoneyFlowNode[] = [{ id: `group:${group.key}`, label: group.label, value: group.amount, color: group.color, level: 0, kind: "group", groupKey: group.key }];
+  const nodes: MoneyFlowNode[] = [groupNode(group, 0)];
   const links: MoneyFlowLink[] = [];
   for (const c of group.categories) {
-    nodes.push({ id: `category:${c.id}`, label: c.name, value: c.amount, color: group.color, level: 1, kind: "category", groupKey: group.key, categoryId: c.id });
+    nodes.push(categoryNode(c, group, 1));
     links.push({ source: `group:${group.key}`, target: `category:${c.id}`, value: c.amount, color: group.color });
   }
   return { income: group.amount, spent: group.amount, saved: 0, nodes, links };

@@ -342,6 +342,8 @@ Two engines outside Analitiche share the monthly series:
 
 Example (Percorso): income 2,900 (Stipendio 2,480, Altre entrate 420), Dovute 1,360, Volute 710, uncategorised 180: Messo da parte = 2,900 − 2,250 = 650. A category of 13 € (under 87 €, 3% of 2,900) folds into «Altre dovute» unless it is the only one left.
 
+Clicking a real income source, total income, spending group or spending category opens Movimenti for the same period and account. The income rows under «Da dove arrivano» do the same, including on mobile, where the separate group chevron still opens the category chart. The movement list uses transaction direction and current category assignments, so recategorising a movement can remove it from the filtered list. The filter can be cleared with its chip. Umami records `liquidity_flow_movements_opened` by scope.
+
 Example: on 15 March, spent 900 so far; the first 15 days of December, January and February cost 1,000, 800 and 900: `typicalSoFar = 900`, on pace.
 
 The Liquidità tabs load one window of movements ([`lib/liquidity/fetch-window.ts`](../../lib/liquidity/fetch-window.ts): 1 January of the previous year to 31 December), so changing period never refetches. Older history is loaded on demand in Movimenti: `GET /api/transactions/years` lists the years with movements, and «Mostra i movimenti del {anno}» extends the window to the newest older year that has any (`previousYearWithMovements`, empty years skipped), one click per year, until the whole history is shown (Umami `transactions_older_loaded`). Search and filters apply to what is loaded.

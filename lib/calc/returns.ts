@@ -178,19 +178,56 @@ export interface InflationPoint {
   value: number;
 }
 
-/** Inflazione tra il mese di `fromKey` e l'ultimo mese disponibile non oltre `toKey`, o null se non basta il dato. */
+/** `YYYY-MM` of the month before `month`. */
+function previousMonth(month: string): string {
+  const [year, m] = month.split("-").map(Number);
+  return new Date(Date.UTC(year, m - 2, 1)).toISOString().slice(0, 7);
+}
+
+function daysInMonth(year: number, month: number): number {
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
+/**
+ * Month whose closing index stands for the price level at the start of `fromKey`: the period start is moved to the
+ * nearest month boundary, so a start in the first half of March uses February's index and one in the second half March's.
+ */
+function baseMonthFor(fromKey: string): string {
+  const [year, month, day] = fromKey.split("-").map(Number);
+  const own = fromKey.slice(0, 7);
+  return day - 1 <= daysInMonth(year, month) - day + 1 ? previousMonth(own) : own;
+}
+
+/**
+ * Month whose closing index stands for the price level at the end of `toKey`: the period end is moved to the nearest
+ * month boundary, so an end in the first half of March uses February's index and one in the second half March's.
+ */
+function endMonthFor(toKey: string): string {
+  const [year, month, day] = toKey.split("-").map(Number);
+  const own = toKey.slice(0, 7);
+  return daysInMonth(year, month) - day <= day ? own : previousMonth(own);
+}
+
+/**
+ * Inflation over the period `fromKey`–`toKey` (both included), or null without enough data.
+ *
+ * A monthly HICP value is read as the price level at the end of that month, and each end of the period is moved to the
+ * nearest month boundary (at most half a month off): a period from 1 January starts from December's index, one that
+ * ends on 11 December ends at November's. When the end month is not published yet the latest earlier one is used;
+ * `fromMonth` and `throughMonth` say which months were compared.
+ */
 export function inflationBetween(
   points: InflationPoint[],
   fromKey: string,
   toKey: string
-): { rate: number; throughMonth: string } | null {
-  const fromMonth = fromKey.slice(0, 7);
-  const toMonth = toKey.slice(0, 7);
+): { rate: number; fromMonth: string; throughMonth: string } | null {
+  const baseMonth = baseMonthFor(fromKey);
+  const endMonth = endMonthFor(toKey);
   const sorted = [...points].sort((a, b) => a.month.localeCompare(b.month));
-  const start = sorted.find((p) => p.month === fromMonth);
-  const end = [...sorted].reverse().find((p) => p.month <= toMonth);
+  const start = sorted.find((p) => p.month === baseMonth);
+  const end = [...sorted].reverse().find((p) => p.month <= endMonth);
   if (!start || !end || end.month <= start.month || start.value <= 0) return null;
-  return { rate: end.value / start.value - 1, throughMonth: end.month };
+  return { rate: end.value / start.value - 1, fromMonth: start.month, throughMonth: end.month };
 }
 
 /** Rendimento al netto dell'inflazione: `(1 + nominale) / (1 + inflazione) − 1`. */
@@ -289,7 +326,8 @@ export interface PortfolioReturns {
   twrAnnual: number | null;
   moneyWeighted: number | null;
   moneyWeightedAnnual: number | null;
-  real: { value: number; inflation: number; throughMonth: string } | null;
+  /** Real return of the period, its yearly equivalent from one year up, and the index months compared. */
+  real: { value: number; annual: number | null; inflation: number; fromMonth: string; throughMonth: string } | null;
   benchmarkStatus: BenchmarkStatus;
   benchmark: BenchmarkComparison | null;
   series: ReturnSeriesPoint[];
@@ -408,7 +446,13 @@ export function computePortfolioReturns(params: {
     moneyWeightedAnnual: mwr && showAnnual ? mwr.annual : null,
     real:
       inflationRange && twr !== null
-        ? { value: realReturn(twr, inflationRange.rate), inflation: inflationRange.rate, throughMonth: inflationRange.throughMonth }
+        ? {
+            value: realReturn(twr, inflationRange.rate),
+            annual: showAnnual ? annualize(realReturn(twr, inflationRange.rate), days) : null,
+            inflation: inflationRange.rate,
+            fromMonth: inflationRange.fromMonth,
+            throughMonth: inflationRange.throughMonth,
+          }
         : null,
     benchmarkStatus,
     benchmark: comparison,

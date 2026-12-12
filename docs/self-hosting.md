@@ -40,6 +40,64 @@ One install can hold several people. Each account has its own data (accounts, tr
 
 With an email service configured, «Password dimenticata?» on the sign-in page emails a reset link instead, and the emailed sign-in link is offered next to the password. `AUTH_PASSWORD=false` turns password sign-in off (emailed link only, needs email).
 
+## Local Docker testing
+
+Use this workflow when someone needs to try a change in a browser before release. If you are preparing the preview for a tester, set up the account and verify the workflow yourself before handing it over.
+
+### Start a preview of the checkout
+
+1. Use the root of the checkout or worktree that contains the change. Start Docker and check `docker ps` and `docker compose ls`. On Windows with Docker Desktop, run the shell commands below from WSL2 with Docker integration, or from Git Bash with access to the Docker CLI.
+2. In a fresh preview checkout, generate a private `.env` from `deploy/selfhost/env.example` with `./scripts/selfhost-init.sh --defaults` (requires `openssl`). The command leaves an existing `.env` untouched; reuse it only if it belongs to this preview. Never copy a production configuration or database, and leave external service credentials empty unless the test specifically requires them.
+3. Edit the preview's `.env`. Pick a free high port and a project name unique to this preview; the values below are examples. Keep Postgres and Redis on the Compose network. Use the same Compose project and checkout for every command in this procedure. Run from a shell without conflicting exported Compose or app variables, which take precedence over `.env`.
+
+   ```dotenv
+   COMPOSE_PROJECT_NAME=bb-preview-my-change
+   APP_BIND=127.0.0.1
+   APP_PORT=11439
+   APP_URL=http://localhost:11439
+   SELFHOST_AUTH_MODE=server
+   AUTH_PASSWORD=true
+   ALLOW_SIGNUPS=
+   ```
+
+4. Build and verify readiness. The launcher uses `docker-compose.yml` and `deploy/selfhost/compose.build.yml` to build the production app and migrator from this checkout, apply migrations, and wait for the services. A published `latest` image does not include unreleased code. If two previews share the Docker engine, coordinate their source build/start operations: separate Compose projects isolate containers and volumes, but the build override uses shared local image tags.
+
+   ```bash
+   ./scripts/selfhost-start.sh --build
+   docker compose ps
+   curl --fail --show-error http://localhost:11439/api/health/ready
+   ```
+
+   Use the URL printed by the launcher (with your actual port) in both the readiness check and the browser. `localhost` and `127.0.0.1` are different login origins. The link is for a browser on the Docker host; a remote sandbox's loopback URL is not usable on the tester's computer.
+
+### Create the tester's account
+
+For onboarding or a clean account, create the first account in the browser («Crea il primo account») or run the supported CLI, which prints the generated password once:
+
+```bash
+docker compose -f docker-compose.yml -f deploy/selfhost/compose.build.yml \
+  run --rm migrate pnpm auth:create-user preview.tester@example.com "Preview Tester"
+```
+
+For quick sample transactions, finish onboarding and choose «Esplora con dati d'esempio» in Panoramica. For the fuller Giulia Demo dataset, use the following **instead of creating an account**, on a fresh, migrated preview database. The seed creates `giulia.demo@example.com` without a password; the standard password reset command sets one and closes any old sessions:
+
+```bash
+docker compose -f docker-compose.yml -f deploy/selfhost/compose.build.yml \
+  run --rm migrate pnpm demo:seed
+docker compose -f docker-compose.yml -f deploy/selfhost/compose.build.yml \
+  run --rm migrate pnpm auth:reset-password giulia.demo@example.com
+```
+
+Do not reseed a database the tester is already using. For a particular case not covered by the sample data, prepare it with the app or a supported import using fictitious data. Use the self-hosted account commands for credentials; `SELFHOST_OWNER_EMAIL` does not set a password, and the preview does not need SQL edits to authentication tables.
+
+### Verify, hand over and clean up
+
+1. Sign in with the tester's actual credentials in a fresh browser session. Navigate from Panoramica to the changed section and exercise the requested interaction with the prepared data. Confirm it is interactive and check for browser errors; an HTTP 200 or the readiness probe alone does not verify the workflow.
+2. Give the tester the exact clickable URL, test email, temporary password privately, and concise steps that identify what to open and what to expect. Keep the stack running while the tester needs it. If the tester asked to review before a PR is opened, wait for their approval.
+3. When review is finished, run `./scripts/selfhost-uninstall.sh` from the same checkout with the same project setting. It removes the preview's containers and network while keeping its Postgres volume and `.env`. Do not purge data without explicit approval or stop other Compose projects.
+
+If a preview fails, check `docker compose ps -a` and `docker compose logs --tail=50 app migrate postgres redis`. For a stuck build or a failing Docker API, check Docker Desktop's engine and memory before retrying; run only one heavy build at a time and coordinate any engine restart or resource change with the user, as it can affect other stacks. For a page stuck compiling under `next dev`, hand over the prebuilt production preview above. If dates disagree near midnight, check the browser and app container time zones before diagnosing an application issue: use a matching browser time zone for automation, or pass `TZ` to the `app` service through a local Compose override for a manual preview (`.env` alone does not inject it).
+
 ## What works without external services
 
 Everything that is about your data: accounts and transactions, categories and rules, budgets, CSV import from IBKR, DEGIRO, Trade Republic and Fineco, investments with prices from free sources, debts, pension, goals and analytics. The `cron` service updates prices and net worth snapshots at 06:30, 17:30 and 22:30 UTC.

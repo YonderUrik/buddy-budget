@@ -31,8 +31,6 @@ const MAX_TILT_DEGREES = 8;
 const SNAP_BACK_SPRING = { type: "spring", stiffness: 500, damping: 34 } as const;
 /** Durata della vibrazione leggera quando un gesto va a segno (dove il telefono la supporta). */
 const HAPTIC_TICK_MS = 12;
-/** Movimenti mostrati sulla carta su telefono (su schermi larghi `MOVEMENTS_PREVIEW_LIMIT`). */
-const MOBILE_PREVIEW_LIMIT = 2;
 
 type SwipeZone = "conferma" | "cambia" | "salta";
 
@@ -63,6 +61,7 @@ export interface SwipeCardProps {
   onRemoteLogo?: () => void;
 }
 
+/** Shows the swipe controls and on-demand details for the movements on the active card. */
 export function SwipeCard({
   group,
   currency,
@@ -144,29 +143,17 @@ export function SwipeCard({
         </p>
       </div>
 
-      {/* Con un movimento solo data e importo sono già sopra; sul telefono bastano i due più recenti. */}
-      {count > 1 ? (
-        <>
-          <MovementsPreview
-            label={group.label}
-            dates={group.transactionDates}
-            amounts={group.transactionAmounts}
-            descriptions={group.transactionDescriptions}
-            ids={group.transactionIds}
-            currency={currency}
-            className="rounded-xl bg-muted/50 px-3 py-2 max-md:hidden"
-          />
-          <MovementsPreview
-            label={group.label}
-            dates={group.transactionDates}
-            amounts={group.transactionAmounts}
-            descriptions={group.transactionDescriptions}
-            ids={group.transactionIds}
-            currency={currency}
-            limit={MOBILE_PREVIEW_LIMIT}
-            className="rounded-xl bg-muted/50 px-3 py-2 md:hidden"
-          />
-        </>
+      {count > 0 ? (
+        <MovementsPreview
+          label={group.label}
+          dates={group.transactionDates}
+          amounts={group.transactionAmounts}
+          descriptions={group.transactionDescriptions}
+          ids={group.transactionIds}
+          currency={currency}
+          compact
+          className={count > 1 ? "rounded-xl bg-muted/50 px-3 py-2" : undefined}
+        />
       ) : null}
 
       {changing || !hasSuggestion ? (

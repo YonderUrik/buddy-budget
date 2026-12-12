@@ -5,7 +5,7 @@ export { LiquidityProvider, useLiquidity, liquidityFetchWindow } from "./liquidi
 export type { LiquidityState } from "./liquidity-context";
 export { useLiquidityActions } from "./liquidity-actions";
 export type { LiquidityActions } from "./liquidity-actions";
-export { LIQUIDITY_HREF, LIQUIDITY_ACCOUNT_PARAM, LIQUIDITY_TABS, LIQUIDITY_GLOBAL_HREFS } from "./liquidity-nav";
+export { LIQUIDITY_HREF, LIQUIDITY_ACCOUNT_PARAM, LIQUIDITY_TABS, LIQUIDITY_GLOBAL_HREFS, MOVEMENTS_LIST_ID } from "./liquidity-nav";
 export { LiquidityOverview } from "./liquidity-overview";
 export { LiquidityHero, PERIOD_PHRASES } from "./liquidity-hero";
 export type { LiquidityHeroProps } from "./liquidity-hero";

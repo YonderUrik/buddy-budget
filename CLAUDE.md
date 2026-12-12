@@ -141,6 +141,10 @@ pnpm db:mark-baseline   # one-off: records the baseline on an existing, already 
 docker build -t buddy-budget:local .   # app image (migrator target: --target migrator)
 ```
 
+## Local Docker testing
+
+Follow [Local Docker testing](docs/self-hosting.md#local-docker-testing). Use `./scripts/selfhost-init.sh --defaults` and `./scripts/selfhost-start.sh --build` from the checkout under test, with a unique Compose project and a free loopback port. Create the tester's password account through the supported self-hosted flow. Verify browser sign-in and the specific task flow before handing over the exact URL, temporary credentials and test steps. If the user asked to try the preview before the PR, keep it running and wait for their approval. Clean up only the preview project and keep its data by default.
+
 ## Structure
 
 ```

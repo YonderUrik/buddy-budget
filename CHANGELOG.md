@@ -2,6 +2,18 @@
 
 Tutte le modifiche rilevanti di BuddyBudget, versione per versione. Il file è mantenuto da release-please (vedi `docs/rilasci.md`).
 
+## [0.98.0](https://github.com/YonderUrik/buddy-budget/compare/v0.97.0...v0.98.0) (2026-12-12)
+
+
+### Features
+
+* open movements from the liquidity money flow ([#575](https://github.com/YonderUrik/buddy-budget/issues/575)) ([a647255](https://github.com/YonderUrik/buddy-budget/commit/a6472552f64d8253c61cf1677378b0a25f2e1cdf))
+
+
+### Bug fixes
+
+* keep the demo seed test green when other tests leave FX rates behind ([#578](https://github.com/YonderUrik/buddy-budget/issues/578)) ([8ab74f4](https://github.com/YonderUrik/buddy-budget/commit/8ab74f4741e4e3ac7b3fac0feb462e066f47b2ad))
+
 ## [0.97.0](https://github.com/YonderUrik/buddy-budget/compare/v0.96.0...v0.97.0) (2026-11-15)
 
 

@@ -153,6 +153,8 @@ function ActiveCard({ group, nextGroup, categories, currency, categoryUsage, rem
   React.useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (isTypingTarget(event.target) || event.metaKey || event.ctrlKey || event.altKey) return;
+      // Enter on a focused button activates that button, rather than confirming the card.
+      if (event.key === "Enter" && event.target instanceof Element && event.target.closest("button")) return;
       if (event.key === "ArrowRight" || event.key === "Enter") {
         if (suggestion && !changing) { event.preventDefault(); confirm(); }
       } else if (event.key === "ArrowLeft") {

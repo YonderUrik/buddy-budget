@@ -8,8 +8,14 @@
 import * as React from "react";
 import type { ExpensePeriod } from "@/lib/calc/expenses";
 import { liquidityFetchWindow } from "@/lib/liquidity/fetch-window";
+import type { FlowMovementFilter } from "@/lib/liquidity/flow-movements";
 
 export { liquidityFetchWindow };
+
+export interface FlowMovementSelection extends FlowMovementFilter {
+  period: ExpensePeriod;
+  fetchWindow: ReturnType<typeof liquidityFetchWindow>;
+}
 
 export interface LiquidityState {
   period: ExpensePeriod;
@@ -23,6 +29,8 @@ export interface LiquidityState {
   setAccountId: (accountId: string | null) => void;
   categoryId: string | null;
   setCategoryId: (categoryId: string | null) => void;
+  flowSelection: FlowMovementSelection | null;
+  setFlowSelection: (selection: FlowMovementSelection | null) => void;
   searchText: string;
   setSearchText: (text: string) => void;
 }
@@ -42,11 +50,12 @@ export function LiquidityProvider({
   const [referenceDate, setReferenceDate] = React.useState<Date>(() => new Date());
   const [accountId, setAccountId] = React.useState<string | null>(initialAccountId);
   const [categoryId, setCategoryId] = React.useState<string | null>(null);
+  const [flowSelection, setFlowSelection] = React.useState<FlowMovementSelection | null>(null);
   const [searchText, setSearchText] = React.useState("");
   const today = React.useMemo(() => new Date(), []);
   const value = React.useMemo<LiquidityState>(
-    () => ({ period, setPeriod, referenceDate, setReferenceDate, today, accountId, setAccountId, categoryId, setCategoryId, searchText, setSearchText }),
-    [period, referenceDate, today, accountId, categoryId, searchText]
+    () => ({ period, setPeriod, referenceDate, setReferenceDate, today, accountId, setAccountId, categoryId, setCategoryId, flowSelection, setFlowSelection, searchText, setSearchText }),
+    [period, referenceDate, today, accountId, categoryId, flowSelection, searchText]
   );
   return <LiquidityContext.Provider value={value}>{children}</LiquidityContext.Provider>;
 }

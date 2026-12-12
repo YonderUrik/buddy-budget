@@ -1,7 +1,7 @@
 "use client";
 import { useLocalization } from "@/lib/localization/provider";
 
-/** Strumenti sopra l'elenco: ricerca, tipo (tutti/uscite/entrate), "Da decidere" e il filtro di categoria attivo. */
+/** Search, direction, uncategorised toggle and the active drill-down filter above the movement list. */
 
 import Link from "next/link";
 import { SearchIcon, SparklesIcon, XIcon } from "lucide-react";
@@ -26,11 +26,12 @@ export interface MovementsToolbarProps {
   toFix: number;
   toFixOnly: boolean;
   onToFixOnlyChange: (value: boolean) => void;
-  /** Nome della categoria filtrata, se c'è. */
-  categoryName?: string;
-  onClearCategory: () => void;
+  /** Label of the active category or flow filter, if any. */
+  filterLabel?: string;
+  onClearFilter: () => void;
 }
 
+/** Displays the filtering controls for the movement feed. */
 export function MovementsToolbar(props: MovementsToolbarProps) {
   const { t: tr } = useLocalization();
   return (
@@ -64,9 +65,9 @@ export function MovementsToolbar(props: MovementsToolbarProps) {
         >
           <SparklesIcon className="size-4" aria-hidden="true" />{tr("Categorizza con l'AI")}</Link>
       )}
-      {props.categoryName && (
-        <button type="button" onClick={props.onClearCategory} className="flex min-h-11 items-center gap-1.5 rounded-xl bg-primary/10 px-3.5 text-sm font-semibold text-primary">
-          {props.categoryName}
+      {props.filterLabel && (
+        <button type="button" onClick={props.onClearFilter} className="flex min-h-11 items-center gap-1.5 rounded-xl bg-primary/10 px-3.5 text-sm font-semibold text-primary">
+          {props.filterLabel}
           <XIcon className="size-4" aria-hidden="true" />
           <span className="sr-only">{tr("Togli il filtro")}</span>
         </button>

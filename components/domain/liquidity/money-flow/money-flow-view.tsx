@@ -8,6 +8,7 @@
 import * as React from "react";
 import { useLocalization } from "@/lib/localization/provider";
 import type { FlowGroup, FlowSource, MoneyFlowLabels } from "@/lib/liquidity/money-flow";
+import type { FlowMovementTarget } from "@/lib/liquidity/flow-movements";
 import { FlowRiver } from "./flow-river";
 import { FlowSteps } from "./flow-steps";
 import { useWidth } from "./use-width";
@@ -16,14 +17,15 @@ export interface MoneyFlowViewProps {
   sources: readonly FlowSource[];
   groups: readonly FlowGroup[];
   formatValue: (n: number) => string;
-  /** Called with a category picked in the picture (e.g. to open its movements). */
-  onPickCategory?: (categoryId: string) => void;
+  /** Opens the movements represented by a node. */
+  onPickMovements: (target: FlowMovementTarget) => void;
 }
 
 /** Below this width (px) the wide picture has no room for its four columns and the phone steps are shown. */
 export const MONEY_FLOW_WIDE_MIN = 640;
 
-export function MoneyFlowView({ sources, groups, formatValue, onPickCategory }: MoneyFlowViewProps) {
+/** Shows the responsive money-flow chart with movement drill-downs. */
+export function MoneyFlowView({ sources, groups, formatValue, onPickMovements }: MoneyFlowViewProps) {
   const { t: tr, language } = useLocalization();
   const [ref, width] = useWidth<HTMLDivElement>();
   const labels = React.useMemo<MoneyFlowLabels>(
@@ -50,7 +52,7 @@ export function MoneyFlowView({ sources, groups, formatValue, onPickCategory }: 
       <p className="mb-6 max-w-[62ch] text-text-2">{sentence}</p>
       {/* Height reserved before the first measure, so the blocks below do not jump. */}
       <div ref={ref} className="min-h-[360px] w-full">
-        {width > 0 && <Picture width={width} sources={sources} groups={groups} labels={labels} formatValue={formatValue} description={sentence} onPickCategory={onPickCategory} />}
+        {width > 0 && <Picture width={width} sources={sources} groups={groups} labels={labels} formatValue={formatValue} description={sentence} onPickMovements={onPickMovements} />}
       </div>
     </div>
   );

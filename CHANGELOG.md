@@ -2,6 +2,22 @@
 
 Tutte le modifiche rilevanti di BuddyBudget, versione per versione. Il file è mantenuto da release-please (vedi `docs/rilasci.md`).
 
+## [0.98.0](https://github.com/YonderUrik/buddy-budget/compare/v0.97.0...v0.98.0) (2026-12-12)
+
+
+### Features
+
+* open movements from the liquidity money flow ([#575](https://github.com/YonderUrik/buddy-budget/issues/575)) ([a647255](https://github.com/YonderUrik/buddy-budget/commit/a6472552f64d8253c61cf1677378b0a25f2e1cdf))
+* open transaction details from categorization cards ([#576](https://github.com/YonderUrik/buddy-budget/issues/576)) ([4f4df30](https://github.com/YonderUrik/buddy-budget/commit/4f4df30a17d2230b45d6d0992f45dd73b0e63fca))
+
+
+### Bug fixes
+
+* **deps:** bump the patch group across 1 directory with 5 updates ([#583](https://github.com/YonderUrik/buddy-budget/issues/583)) ([7616873](https://github.com/YonderUrik/buddy-budget/commit/7616873f16ca384c3fbe1e2a8c6807b52b857d73))
+* **deps:** bump the patch group in /landing with 2 updates ([#582](https://github.com/YonderUrik/buddy-budget/issues/582)) ([0f0318d](https://github.com/YonderUrik/buddy-budget/commit/0f0318dc5fb0328c2f8c6cad1c94503c36e43579))
+* keep the demo seed test green when other tests leave FX rates behind ([#578](https://github.com/YonderUrik/buddy-budget/issues/578)) ([8ab74f4](https://github.com/YonderUrik/buddy-budget/commit/8ab74f4741e4e3ac7b3fac0feb462e066f47b2ad))
+* start real-return inflation from the month before the period ([#574](https://github.com/YonderUrik/buddy-budget/issues/574)) ([59798fb](https://github.com/YonderUrik/buddy-budget/commit/59798fb19189970e741d2458060030af9b1ce6de))
+
 ## [0.97.0](https://github.com/YonderUrik/buddy-budget/compare/v0.96.0...v0.97.0) (2026-11-15)
 
 

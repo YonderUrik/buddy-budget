@@ -151,6 +151,8 @@ export interface ProductEvents {
   form_step_back: { flow: FormFlow; step: number };
   /** Clic su "Rinnova"/"Riconnetti" per un collegamento bancario; `source`: dove (banner in Conti, riga del conto, link dell'email, banner in Panoramica). */
   bank_renew_started: { source: "banner" | "row" | "email" | "panoramica" | "sidebar" };
+  /** A renewed consent relinked the accounts already synced from that bank: by itself (`automatic`) or after the selection. */
+  bank_renew_completed: { accounts: number; automatic: boolean };
   transaction_added: { direction: "entrata" | "uscita" };
   transaction_category_changed: { source: "row" | "categorizza" };
   categorization_applied: { groups: number };

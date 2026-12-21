@@ -5755,5 +5755,8 @@
   "{0}: titoli ai prezzi di oggi, saldi e interessi dal rendiconto del {1}.": "{0} : titres aux cours actuels, soldes et intérêts tirés du relevé du {1}.",
   "− Prestito": "− Prêt",
   "= Il tuo capitale": "= Votre capital",
-  "Saldi per valuta": "Soldes par devise"
+  "Saldi per valuta": "Soldes par devise",
+  "Collegamento rinnovato": "Connexion renouvelée",
+  "Rinnovo il collegamento dei tuoi conti…": "Renouvellement de la connexion de vos comptes…",
+  "Abbiamo riconosciuto i conti che avevi già: conferma per rinnovarne il collegamento, i loro movimenti restano dove sono.": "Nous avons reconnu les comptes que vous aviez déjà : confirmez pour renouveler leur connexion, leurs opérations restent où elles sont."
 }

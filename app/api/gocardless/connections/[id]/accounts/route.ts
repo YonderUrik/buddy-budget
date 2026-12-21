@@ -17,7 +17,7 @@ async function handleGet(request: NextRequest, { params }: { params: Promise<{ i
 
   try {
     const requisition = await getRequisition(connection.requisitionId);
-    return Response.json(await loadConnectionAccounts(session.user.id, requisition.accounts));
+    return Response.json(await loadConnectionAccounts(session.user.id, connection, requisition.accounts));
   } catch (error) {
     if (error instanceof GoCardlessError) {
       return Response.json({ error: "Impossibile recuperare i conti dalla banca" }, { status: 502 });

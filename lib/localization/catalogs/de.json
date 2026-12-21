@@ -5755,5 +5755,8 @@
   "{0}: titoli ai prezzi di oggi, saldi e interessi dal rendiconto del {1}.": "{0}: Wertpapiere zu heutigen Kursen, Salden und Zinsen aus dem Kontoauszug vom {1}.",
   "− Prestito": "− Kredit",
   "= Il tuo capitale": "= Dein Kapital",
-  "Saldi per valuta": "Salden nach Währung"
+  "Saldi per valuta": "Salden nach Währung",
+  "Collegamento rinnovato": "Verbindung erneuert",
+  "Rinnovo il collegamento dei tuoi conti…": "Die Verbindung deiner Konten wird erneuert…",
+  "Abbiamo riconosciuto i conti che avevi già: conferma per rinnovarne il collegamento, i loro movimenti restano dove sono.": "Wir haben deine bisherigen Konten erkannt: Bestätige, um ihre Verbindung zu erneuern, ihre Umsätze bleiben, wo sie sind."
 }

@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, gte } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { accounts } from "@/lib/db/schema/accounts";
 import { bankAccountLinks, bankConnections } from "@/lib/db/schema/bank-connections";
@@ -10,6 +10,7 @@ import { buildRuleResolver, flushRuleHits } from "@/lib/categorization/resolve";
 import { categorizeNewMovementsSafely, countStillUncategorized } from "@/lib/categorization/auto-apply";
 import { MIN_SYNC_GAP_MS } from "./sync-eligibility";
 import { incrementalDateFrom, planFetchWindow, recordFullFetch } from "./fetch-window";
+import { dropRenewedDuplicates } from "./renewed-duplicates";
 import { extractMerchantName, FALLBACK_TRANSACTION_NAME, type MerchantNameSource } from "@/lib/categorization/merchant-name";
 import { logger, recordMerchantNames } from "@/lib/observability";
 
@@ -158,6 +159,27 @@ export async function syncAccountLink(
         source: "auto",
         externalId,
       });
+    }
+
+    // The same transactions under new ids (a renewed consent can hand the account back under a new id): not twice.
+    let renewedDuplicates = 0;
+    if (rows.length > 0) {
+      const oldestDate = rows.reduce((oldest, row) => (row.date < oldest ? row.date : oldest), rows[0].date);
+      const stored = await db
+        .select({
+          externalId: transactions.externalId,
+          date: transactions.date,
+          amount: transactions.amount,
+          rawDescription: transactions.rawDescription,
+        })
+        .from(transactions)
+        .where(and(eq(transactions.accountId, link.accountId), eq(transactions.source, "auto"), gte(transactions.date, oldestDate)));
+      const deduped = dropRenewedDuplicates(rows, stored);
+      renewedDuplicates = deduped.skipped;
+      rows.splice(0, rows.length, ...deduped.rows);
+      if (renewedDuplicates > 0) {
+        logger.info("gocardless.sync.renewed_duplicates_skipped", { count: renewedDuplicates, accountId: link.accountId });
+      }
     }
 
     let newTransactionsCount = 0;

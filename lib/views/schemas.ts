@@ -343,6 +343,14 @@ export const bankConnectionAccountsSchema = z.object({
     })
   ),
   existingAutoAccounts: z.array(z.object({ id: z.uuid(), name: z.string() })),
+  /**
+   * A renewed consent: which shared account replaces which account already synced from this bank. With `automatic`
+   * the client finalizes these relinks (mode `existing`) without showing the selection; otherwise it preselects them.
+   */
+  renewal: z.object({
+    matches: z.array(z.object({ externalAccountId: z.string(), accountId: z.uuid() })),
+    automatic: z.boolean(),
+  }),
 });
 
 /** POST /api/gocardless/connections/{id}/complete (R6): the consent is linked, plus the accounts to select. */

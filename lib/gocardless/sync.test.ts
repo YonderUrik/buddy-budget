@@ -103,6 +103,40 @@ describe("syncAccountLink", () => {
     await client.end();
   });
 
+  it("after a renewal under new ids, does not import the stored history twice", async () => {
+    const bankTransaction = (id: string, amount: string, text: string, date: string) => ({
+      internalTransactionId: id,
+      transactionAmount: { amount, currency: "EUR" },
+      remittanceInformationUnstructured: text,
+      bookingDate: date,
+    });
+    vi.mocked(getAccountBalances).mockResolvedValue({
+      balance: { balanceAmount: { amount: "100.00", currency: "EUR" }, balanceType: "interimAvailable" },
+      rateLimit: null,
+    });
+    vi.mocked(getAccountTransactions).mockResolvedValueOnce({
+      transactions: [bankTransaction("old-1", "-20.00", "Supermercato", "2026-07-01"), bankTransaction("old-2", "-4.50", "Bar", "2026-07-02")],
+      rateLimit: null,
+    });
+    await syncAccountLink(link, createMemoryStore());
+
+    // The renewed consent hands the same account back under a new id: every transaction id changes too.
+    const renewed = { ...link, externalAccountId: "ext-renewed" };
+    await db.update(bankAccountLinks).set({ externalAccountId: "ext-renewed", lastSyncedAt: null }).where(eq(bankAccountLinks.id, link.linkId));
+    vi.mocked(getAccountTransactions).mockResolvedValueOnce({
+      transactions: [
+        bankTransaction("new-1", "-20.00", "Supermercato", "2026-07-01"),
+        bankTransaction("new-2", "-4.50", "Bar", "2026-07-02"),
+        bankTransaction("new-3", "-4.50", "Bar", "2026-07-03"),
+      ],
+      rateLimit: null,
+    });
+    const result = await syncAccountLink(renewed, createMemoryStore());
+    expect(result).toMatchObject({ status: "synced", newTransactionsCount: 1 });
+    const stored = await db.select().from(transactions).where(eq(transactions.accountId, link.accountId));
+    expect(stored.map((row) => row.externalId).sort()).toEqual(["new-3", "old-1", "old-2"]);
+  });
+
   it("aggiorna saldo, importa transazioni e conta il risultato come non categorizzato (fallback)", async () => {
     vi.mocked(getAccountBalances).mockResolvedValue({
       balance: { balanceAmount: { amount: "150.00", currency: "EUR" }, balanceType: "interimAvailable" },

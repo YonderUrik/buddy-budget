@@ -59,9 +59,20 @@ async function handlePost(request: NextRequest, { params }: { params: Promise<{ 
     return Response.json({ error: "Conto non appartenente a questa connessione" }, { status: 400 });
   }
 
+  // An account already linked to this connection is never created twice (a repeated confirmation, a second tab):
+  // a "new" selection for it becomes a relink of the account that already holds it.
+  const alreadyLinked = await db
+    .select({ accountId: bankAccountLinks.accountId, externalAccountId: bankAccountLinks.externalAccountId })
+    .from(bankAccountLinks)
+    .where(eq(bankAccountLinks.connectionId, connection.id));
+  const selections = parsed.data.selections.map((selection) => {
+    const holder = alreadyLinked.find((link) => link.externalAccountId === selection.externalAccountId);
+    return selection.mode === "new" && holder ? { ...selection, mode: "existing" as const, existingAccountId: holder.accountId } : selection;
+  });
+
   // Prima passata: solo verifiche, nessuna scrittura.
   const existingNames = new Map<string, string>();
-  for (const selection of parsed.data.selections) {
+  for (const selection of selections) {
     if (selection.mode !== "existing") continue;
     if (!selection.existingAccountId) {
       return Response.json({ error: "existingAccountId richiesto per mode 'existing'" }, { status: 400 });
@@ -103,7 +114,7 @@ async function handlePost(request: NextRequest, { params }: { params: Promise<{ 
   // Connessioni da cui i conti "existing" vengono spostati (rinnovo): se restano vuote si liberano subito.
   const previousConnectionIds = new Set<string>();
   try {
-    for (const selection of parsed.data.selections) {
+    for (const selection of selections) {
       if (selection.mode === "existing" && selection.existingAccountId) {
         const [previous] = await db
           .select({ connectionId: bankAccountLinks.connectionId })

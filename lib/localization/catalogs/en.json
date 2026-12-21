@@ -5755,5 +5755,8 @@
   "{0}: titoli ai prezzi di oggi, saldi e interessi dal rendiconto del {1}.": "{0}: securities at today's prices, balances and interest from the statement of {1}.",
   "− Prestito": "− Loan",
   "= Il tuo capitale": "= Your capital",
-  "Saldi per valuta": "Balances by currency"
+  "Saldi per valuta": "Balances by currency",
+  "Collegamento rinnovato": "Connection renewed",
+  "Rinnovo il collegamento dei tuoi conti…": "Renewing the connection of your accounts…",
+  "Abbiamo riconosciuto i conti che avevi già: conferma per rinnovarne il collegamento, i loro movimenti restano dove sono.": "We recognised the accounts you already had: confirm to renew their connection, their transactions stay where they are."
 }

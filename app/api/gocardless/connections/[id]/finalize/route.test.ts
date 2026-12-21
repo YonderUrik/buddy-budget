@@ -208,6 +208,24 @@ describe("POST /api/gocardless/connections/[id]/finalize", () => {
     expect(await redisSyncJobStore.acquireAccountLock(existingAccount.id)).toBe(false);
   });
 
+  it("never creates a second account for an external account already linked to this connection", async () => {
+    const finalize = () =>
+      POST(
+        new NextRequest(`http://localhost/api/gocardless/connections/${connectionId}/finalize`, {
+          method: "POST",
+          body: JSON.stringify({
+            selections: [{ externalAccountId: "ext-1", name: "Conto Corrente", type: "Conto corrente", mode: "new" }],
+          }),
+        }),
+        { params: Promise.resolve({ id: connectionId }) }
+      );
+    expect((await finalize()).status).toBe(201);
+    await Promise.all(afterTasks);
+    expect((await finalize()).status).toBe(201);
+    await Promise.all(afterTasks);
+    expect(await db.select().from(accounts).where(eq(accounts.userId, userId))).toHaveLength(1);
+  });
+
   it("risponde 400 se 'existing' senza existingAccountId", async () => {
     const response = await POST(
       new NextRequest(`http://localhost/api/gocardless/connections/${connectionId}/finalize`, {

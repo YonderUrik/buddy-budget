@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vites
 import { client, db } from "@/lib/db/client";
 import { accounts } from "@/lib/db/schema/accounts";
 import { authUser } from "@/lib/db/schema/auth";
-import { bankConnections } from "@/lib/db/schema/bank-connections";
+import { bankAccountLinks, bankConnections } from "@/lib/db/schema/bank-connections";
 
 vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: vi.fn() } } }));
 vi.mock("@/lib/gocardless/client", async (importOriginal) => {
@@ -86,6 +86,35 @@ describe("POST /api/gocardless/connections/[id]/complete", () => {
     // Idempotent: a retry answers the same accounts and keeps the consent expiry set by the first call.
     const again = bankConnectionCompletedSchema.parse(await (await complete(connectionId)).json());
     expect(again.consentExpiresAt).toBe(body.consentExpiresAt);
+  });
+
+  it("renewal: recognises the account synced from the same bank and relinks it by itself", async () => {
+    const [existing] = await db.insert(accounts).values({ userId, name: "Il mio conto", type: "Conto corrente", source: "auto" }).returning();
+    const [oldConnection] = await db
+      .insert(bankConnections)
+      .values({ userId, institutionId: "SANDBOXFINANCE_SFIN0000", institutionName: "Sandbox Finance", requisitionId: "req-old", status: "linked" })
+      .returning();
+    await db.insert(bankAccountLinks).values({ connectionId: oldConnection.id, accountId: existing.id, externalAccountId: "ext-old" });
+    vi.mocked(getRequisition).mockResolvedValue({ id: "req-native", status: "LN", link: "", accounts: ["ext-new", "ext-card"] });
+    vi.mocked(getAccountDetails).mockImplementation(async (id) =>
+      id === "ext-card" ? { name: "Carta" } : { iban: "IT60X0542811101000000123456", name: "Conto" }
+    );
+
+    const body = bankConnectionCompletedSchema.parse(await (await complete(connectionId)).json());
+    expect(body.renewal).toEqual({ matches: [{ externalAccountId: "ext-new", accountId: existing.id }], automatic: true });
+    expect(getAccountDetails).toHaveBeenCalledWith("ext-old");
+
+    // Once an account is linked to the new connection, the selection is shown again instead of relinking by itself.
+    await db.insert(bankAccountLinks).values({ connectionId, accountId: existing.id, externalAccountId: "ext-other" });
+    const again = bankConnectionCompletedSchema.parse(await (await complete(connectionId)).json());
+    expect(again.renewal.automatic).toBe(false);
+  });
+
+  it("a first connection is not a renewal", async () => {
+    vi.mocked(getRequisition).mockResolvedValue({ id: "req-native", status: "LN", link: "", accounts: ["ext-1"] });
+    vi.mocked(getAccountDetails).mockResolvedValue({ name: "Conto" });
+    const body = bankConnectionCompletedSchema.parse(await (await complete(connectionId)).json());
+    expect(body.renewal).toEqual({ matches: [], automatic: false });
   });
 
   it("consent still in progress: 409 bank_consent_pending, nothing changes", async () => {

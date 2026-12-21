@@ -1,10 +1,12 @@
 import "server-only";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, ne } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { accounts } from "@/lib/db/schema/accounts";
-import { bankConnections } from "@/lib/db/schema/bank-connections";
+import { bankAccountLinks, bankConnections } from "@/lib/db/schema/bank-connections";
 import { getAccountDetails, getRequisition, type AccountDetails } from "./client";
 import { consentExpiryFrom } from "./connection-health";
+import { planRenewal, type PreviousBankAccount, type RenewalMatch } from "./renewal";
+import { logger } from "@/lib/observability";
 
 /** GoCardless requisition statuses that mean "the user is still in the consent flow" (not an outcome yet). */
 export const IN_PROGRESS_REQUISITION_STATUSES = ["CR", "GC", "UA", "SA", "GA"] as const;
@@ -31,13 +33,42 @@ export async function markConsentGranted(connectionId: string, now: Date = new D
 export interface ConnectionAccounts {
   externalAccounts: { externalAccountId: string; details: AccountDetails }[];
   existingAutoAccounts: { id: string; name: string }[];
+  /**
+   * The renewal of a consent: which shared account replaces which account the user already syncs from this bank
+   * (through an older connection). `automatic` means every one of those accounts was recognised and nothing has been
+   * linked to this connection yet: the client relinks them without showing the selection.
+   */
+  renewal: { matches: Omit<RenewalMatch, "rule">[]; automatic: boolean };
+}
+
+/** The user's accounts synced from this bank through other connections (the ones a renewal replaces). */
+async function previousBankAccounts(userId: string, connection: { id: string; institutionId: string }) {
+  return db
+    .select({ accountId: accounts.id, name: accounts.name, externalAccountId: bankAccountLinks.externalAccountId })
+    .from(bankAccountLinks)
+    .innerJoin(accounts, eq(accounts.id, bankAccountLinks.accountId))
+    .innerJoin(bankConnections, eq(bankConnections.id, bankAccountLinks.connectionId))
+    .where(
+      and(
+        eq(accounts.userId, userId),
+        eq(bankConnections.userId, userId),
+        eq(bankConnections.institutionId, connection.institutionId),
+        ne(bankConnections.id, connection.id)
+      )
+    );
 }
 
 /**
  * What the «Conti trovati» selection shows: the accounts the bank shared (one details call each, GoCardless rate
- * limits apply) and the user's linked accounts a new one can replace (renewal). Throws `GoCardlessError`.
+ * limits apply), the user's linked accounts a new one can replace, and the renewal plan (`planRenewal`). The IBAN of
+ * an old account is asked only when its id did not come back, and only while the old consent still answers.
+ * Throws `GoCardlessError`.
  */
-export async function loadConnectionAccounts(userId: string, externalAccountIds: string[]): Promise<ConnectionAccounts> {
+export async function loadConnectionAccounts(
+  userId: string,
+  connection: { id: string; institutionId: string },
+  externalAccountIds: string[]
+): Promise<ConnectionAccounts> {
   const externalAccounts = await Promise.all(
     externalAccountIds.map(async (externalAccountId) => ({ externalAccountId, details: await getAccountDetails(externalAccountId) }))
   );
@@ -45,7 +76,39 @@ export async function loadConnectionAccounts(userId: string, externalAccountIds:
     .select({ id: accounts.id, name: accounts.name })
     .from(accounts)
     .where(and(eq(accounts.userId, userId), eq(accounts.source, "auto")));
-  return { externalAccounts, existingAutoAccounts };
+
+  const previousLinks = await previousBankAccounts(userId, connection);
+  const previous: PreviousBankAccount[] = await Promise.all(
+    previousLinks.map(async (link) => {
+      if (externalAccountIds.includes(link.externalAccountId)) return link;
+      const iban = await getAccountDetails(link.externalAccountId).then(
+        (details) => details.iban ?? null,
+        () => null
+      );
+      return { ...link, iban };
+    })
+  );
+  const plan = planRenewal(externalAccounts, previous);
+  const [alreadyLinked] = await db
+    .select({ id: bankAccountLinks.id })
+    .from(bankAccountLinks)
+    .where(eq(bankAccountLinks.connectionId, connection.id))
+    .limit(1);
+  const automatic = plan.complete && !alreadyLinked;
+  if (previous.length > 0) {
+    logger.info("gocardless.renewal.planned", {
+      connectionId: connection.id,
+      total: previous.length,
+      count: plan.matches.length,
+      outcome: automatic ? "automatic" : plan.matches.length > 0 ? "suggested" : "unmatched",
+      reason: [...new Set(plan.matches.map((match) => match.rule))].join(",") || undefined,
+    });
+  }
+  return {
+    externalAccounts,
+    existingAutoAccounts,
+    renewal: { matches: plan.matches.map(({ externalAccountId, accountId }) => ({ externalAccountId, accountId })), automatic },
+  };
 }
 
 export type CompleteConnectionResult =
@@ -88,6 +151,6 @@ export async function completeConnection(userId: string, connectionId: string, n
   return {
     kind: "linked",
     connection: { id: connection.id, institutionId: connection.institutionId, institutionName: connection.institutionName, consentExpiresAt },
-    accounts: await loadConnectionAccounts(userId, requisition.accounts),
+    accounts: await loadConnectionAccounts(userId, connection, requisition.accounts),
   };
 }

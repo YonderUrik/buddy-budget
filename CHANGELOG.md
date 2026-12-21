@@ -2,6 +2,13 @@
 
 Tutte le modifiche rilevanti di BuddyBudget, versione per versione. Il file è mantenuto da release-please (vedi `docs/rilasci.md`).
 
+## [0.98.1](https://github.com/YonderUrik/buddy-budget/compare/v0.98.0...v0.98.1) (2026-12-21)
+
+
+### Bug fixes
+
+* renewing a bank consent relinks the same account instead of creating a new one ([#584](https://github.com/YonderUrik/buddy-budget/issues/584)) ([6e2167d](https://github.com/YonderUrik/buddy-budget/commit/6e2167d2fb56f373f98f3ec4c3bdb27f79d15227))
+
 ## [0.98.0](https://github.com/YonderUrik/buddy-budget/compare/v0.97.0...v0.98.0) (2026-12-12)
 
 

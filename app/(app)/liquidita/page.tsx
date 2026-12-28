@@ -1,7 +1,7 @@
 "use client";
 import { useLocalization } from "@/lib/localization/provider";
 
-/** Liquidità · Movimenti: frase del mese, cifra eroe, chip dei conti, elenco a giorni e colonna "Il mese". */
+/** Liquidity movements: account overview, filterable day-by-day feed and monthly summary. */
 
 import Link from "next/link";
 import * as React from "react";
@@ -26,6 +26,7 @@ import {
   endOfMonth,
   filterByTransactionType,
   filterTransactions,
+  formatPeriodLabel,
   startOfDay,
   startOfMonth,
   type TransactionDirection,
@@ -37,14 +38,17 @@ import { useBudgetsQuery } from "@/lib/queries/budgets";
 import { useCategoriesQuery, useCategoryUsageQuery } from "@/lib/queries/categories";
 import { useTransactionsQuery, useTransactionYearsQuery } from "@/lib/queries/transactions";
 import { previousYearWithMovements } from "@/lib/liquidity/fetch-window";
+import { filterFlowMovements } from "@/lib/liquidity/flow-movements";
+import { toDateKey } from "@/lib/calc/net-worth";
+import { GROUP_DISPLAY } from "@/lib/categories/groups";
 import { Button } from "@/components/ui/button";
 
 export default function LiquiditaPage() {
-  const { t: tr } = useLocalization();
+  const { t: tr, locale } = useLocalization();
   const { data: session } = authClient.useSession();
   const { addAccount, addTransaction } = useLiquidityActions();
   const currency = session?.user.currency ?? "EUR";
-  const { today: now, accountId, categoryId, setCategoryId, searchText, setSearchText } = useLiquidity();
+  const { today: now, accountId, categoryId, setCategoryId, flowSelection, setFlowSelection, searchText, setSearchText } = useLiquidity();
   const today = React.useMemo(() => startOfDay(now), [now]);
   const [direction, setDirection] = React.useState<TransactionDirection>("tutte");
   const [toFixOnly, setToFixOnly] = React.useState(false);
@@ -56,7 +60,11 @@ export default function LiquiditaPage() {
   const [olderFrom, setOlderFrom] = React.useState<string | null>(null);
   const from = olderFrom ?? defaultWindow.from;
   const to = defaultWindow.to;
-  const { data: transactions, isLoading, isError, isFetching, refetch } = useTransactionsQuery(from, to, "tutte", { keepPrevious: true });
+  const recent = useTransactionsQuery(from, to, "tutte", { keepPrevious: true });
+  const flowWindow = flowSelection?.fetchWindow ?? defaultWindow;
+  const needsFlowWindow = flowSelection !== null && (toDateKey(flowSelection.range.from) < from || toDateKey(flowSelection.range.to) > to);
+  const historicalFlow = useTransactionsQuery(flowWindow.from, flowWindow.to, "tutte", { enabled: needsFlowWindow });
+  const { data: transactions, isLoading, isError, isFetching, refetch } = needsFlowWindow ? historicalFlow : recent;
   const years = useTransactionYearsQuery().data ?? [];
   const olderYear = previousYearWithMovements(years, from);
   const loadOlder = (year: number) => {
@@ -78,11 +86,25 @@ export default function LiquiditaPage() {
 
   const visible = React.useMemo(() => {
     const filtered = filterByTransactionType(filterTransactions(all, { categoryId, searchText, accountId }), direction);
-    return toFixOnly ? filtered.filter((t) => fallbackIds.has(t.categoryId)) : filtered;
-  }, [all, categoryId, searchText, accountId, direction, toFixOnly, fallbackIds]);
+    const inScope = flowSelection ? filterFlowMovements(filtered, categories, flowSelection) : filtered;
+    return toFixOnly ? inScope.filter((t) => fallbackIds.has(t.categoryId)) : inScope;
+  }, [all, categoryId, searchText, accountId, direction, toFixOnly, fallbackIds, categories, flowSelection]);
+  const target = flowSelection?.target;
+  const activeCategory = target?.kind === "group" ? null : target?.categoryId ?? categoryId;
+  const filterName = target?.kind === "group"
+    ? tr(GROUP_DISPLAY[target.groupKey].label)
+    : categories.find((category) => category.id === activeCategory)?.name
+      ?? (target ? tr(target.kind === "income" && !target.categoryId ? "Entrate" : "Non categorizzato") : undefined);
+  const filterLabel = flowSelection
+    ? `${filterName} · ${formatPeriodLabel(flowSelection.period, flowSelection.range, locale)}`
+    : filterName;
+  const clearFilter = () => {
+    setFlowSelection(null);
+    setCategoryId(null);
+  };
 
   const month = { from: startOfMonth(today), to: endOfMonth(today) };
-  const scoped = React.useMemo(() => filterTransactions(all, { categoryId: null, searchText: "", accountId }), [all, accountId]);
+  const scoped = React.useMemo(() => filterTransactions(recent.data ?? [], { categoryId: null, searchText: "", accountId }), [recent.data, accountId]);
   const spent = computeSummary(scoped, month).speseEffettive;
   const income = computeIncomeSummary(scoped, month).entrateEffettive;
   const pace = React.useMemo(() => computeMonthPace(scoped, budgets, today), [scoped, budgets, today]);
@@ -102,8 +124,8 @@ export default function LiquiditaPage() {
             toFix={toFix}
             toFixOnly={toFixOnly}
             onToFixOnlyChange={setToFixOnly}
-            categoryName={categories.find((c) => c.id === categoryId)?.name}
-            onClearCategory={() => setCategoryId(null)}
+            filterLabel={filterLabel}
+            onClearFilter={clearFilter}
           />
           {isLoading ? (
             <div className="flex flex-col gap-3 pt-4" aria-busy="true" aria-label={tr("Caricamento dei movimenti")}>
@@ -113,7 +135,7 @@ export default function LiquiditaPage() {
             </div>
           ) : isError ? (
             <LoadError message={tr("Impossibile caricare i movimenti.")} onRetry={() => refetch()} />
-          ) : all.length === 0 && !searchText && !categoryId && !toFixOnly && !accountId ? (
+          ) : all.length === 0 && !searchText && !categoryId && !flowSelection && !toFixOnly && !accountId ? (
             <EmptyState
               icon={ArrowLeftRightIcon}
               title={accounts.length === 0 ? tr("Prima serve un conto") : tr("Nessun movimento ancora")}
@@ -130,10 +152,10 @@ export default function LiquiditaPage() {
               accountNames={accountId ? undefined : accountNames}
               currency={currency}
               today={today}
-              emptyMessage={searchText || categoryId || toFixOnly ? tr("Nessun movimento corrisponde ai filtri.") : tr("Nessun movimento ancora: collega una banca o aggiungine uno a mano.")}
+              emptyMessage={searchText || categoryId || flowSelection || toFixOnly ? tr("Nessun movimento corrisponde ai filtri.") : tr("Nessun movimento ancora: collega una banca o aggiungine uno a mano.")}
             />
           )}
-          {!isLoading && !isError && olderYear !== null ? (
+          {!flowSelection && !isLoading && !isError && olderYear !== null ? (
             <Button variant="outline" className="h-11 self-center" disabled={isFetching} onClick={() => loadOlder(olderYear)}>
               {isFetching ? tr("Caricamento…") : tr("Mostra i movimenti del {0}", { 0: String(olderYear) })}
             </Button>

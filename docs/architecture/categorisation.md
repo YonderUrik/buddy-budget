@@ -292,7 +292,7 @@ A decision («È un abbonamento», «Non lo è», «È terminato») is an upsert
 
 ### 4.13 Transaction detail
 
-Tapping a transaction opens its detail: a bottom sheet on the phone, a window on desktop. It opens from the Movimenti list (anywhere on the row except the category icon, «Dividi» and «⋯»), from the transaction lines under a group in Categorizza (cards, list and «Messe dall'app») and from «Ultimi addebiti» in a subscription. The dialog is [`movement-detail-dialog.tsx`](../../components/domain/liquidity/movement-detail-dialog.tsx), loaded with `next/dynamic` and exported from the light barrel [`liquidity/light.ts`](../../components/domain/liquidity/light.ts).
+Tapping a transaction opens its detail: a bottom sheet on the phone, a window on desktop. It opens from the Movimenti list (anywhere on the row except the category icon, «Dividi» and «⋯»), Categorizza (cards, list and «Messe dall'app») and «Ultimi addebiti» in a subscription. In Categorizza, a card with one transaction has a «Dettaglio del movimento» button; a grouped card opens the detail from each preview row, and «Mostra altri movimenti» reveals the remaining rows. Opening or expanding the preview does not confirm the proposed category. The dialog is [`movement-detail-dialog.tsx`](../../components/domain/liquidity/movement-detail-dialog.tsx), loaded on demand with `next/dynamic` and exported from the light barrel [`liquidity/light.ts`](../../components/domain/liquidity/light.ts).
 
 `GET /api/transactions/[id]` ([`load-detail.ts`](../../lib/transactions/load-detail.ts)) returns, for the owner only (404 otherwise, also for a malformed id):
 

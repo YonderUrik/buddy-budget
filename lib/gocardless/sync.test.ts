@@ -8,6 +8,8 @@ import { categories } from "@/lib/db/schema/categories";
 import { categorizationRules } from "@/lib/db/schema/categorization-rules";
 import { transactions } from "@/lib/db/schema/transactions";
 import { MIN_SYNC_GAP_MS } from "./sync-eligibility";
+import { fullFetchKey } from "./fetch-window";
+import { logger } from "@/lib/observability";
 import type { RateLimitStore } from "./rate-limit";
 
 vi.mock("@/lib/gocardless/client", async (importOriginal) => {
@@ -99,6 +101,40 @@ describe("syncAccountLink", () => {
 
   afterAll(async () => {
     await client.end();
+  });
+
+  it("after a renewal under new ids, does not import the stored history twice", async () => {
+    const bankTransaction = (id: string, amount: string, text: string, date: string) => ({
+      internalTransactionId: id,
+      transactionAmount: { amount, currency: "EUR" },
+      remittanceInformationUnstructured: text,
+      bookingDate: date,
+    });
+    vi.mocked(getAccountBalances).mockResolvedValue({
+      balance: { balanceAmount: { amount: "100.00", currency: "EUR" }, balanceType: "interimAvailable" },
+      rateLimit: null,
+    });
+    vi.mocked(getAccountTransactions).mockResolvedValueOnce({
+      transactions: [bankTransaction("old-1", "-20.00", "Supermercato", "2026-07-01"), bankTransaction("old-2", "-4.50", "Bar", "2026-07-02")],
+      rateLimit: null,
+    });
+    await syncAccountLink(link, createMemoryStore());
+
+    // The renewed consent hands the same account back under a new id: every transaction id changes too.
+    const renewed = { ...link, externalAccountId: "ext-renewed" };
+    await db.update(bankAccountLinks).set({ externalAccountId: "ext-renewed", lastSyncedAt: null }).where(eq(bankAccountLinks.id, link.linkId));
+    vi.mocked(getAccountTransactions).mockResolvedValueOnce({
+      transactions: [
+        bankTransaction("new-1", "-20.00", "Supermercato", "2026-07-01"),
+        bankTransaction("new-2", "-4.50", "Bar", "2026-07-02"),
+        bankTransaction("new-3", "-4.50", "Bar", "2026-07-03"),
+      ],
+      rateLimit: null,
+    });
+    const result = await syncAccountLink(renewed, createMemoryStore());
+    expect(result).toMatchObject({ status: "synced", newTransactionsCount: 1 });
+    const stored = await db.select().from(transactions).where(eq(transactions.accountId, link.accountId));
+    expect(stored.map((row) => row.externalId).sort()).toEqual(["new-3", "old-1", "old-2"]);
   });
 
   it("aggiorna saldo, importa transazioni e conta il risultato come non categorizzato (fallback)", async () => {
@@ -458,5 +494,52 @@ describe("syncAccountLink", () => {
       throw new Error("Redis giù");
     });
     expect(result).toMatchObject({ status: "synced", newTransactionsCount: 3 });
+  });
+
+  describe("finestra delle transazioni", () => {
+    const lastSync = new Date("2026-07-20T10:00:00Z");
+
+    async function setLastSyncedAt(value: Date) {
+      await db.update(bankAccountLinks).set({ lastSyncedAt: value }).where(eq(bankAccountLinks.id, link.linkId));
+    }
+
+    it("al primo sync scarica tutto lo storico e ricorda il giro completo", async () => {
+      mockBankResponses(1);
+      const store = createMemoryStore();
+      await syncAccountLink(link, store);
+      expect(getAccountTransactions).toHaveBeenCalledWith("ext-1", {});
+      expect(await store.get(fullFetchKey("ext-1"))).not.toBeNull();
+    });
+
+    it("dopo un giro completo recente legge da 30 giorni prima dell'ultimo sync", async () => {
+      mockBankResponses(1);
+      const store = createMemoryStore();
+      await store.set(fullFetchKey("ext-1"), String(Date.now()), 3600);
+      await setLastSyncedAt(lastSync);
+      await syncAccountLink(link, store);
+      expect(getAccountTransactions).toHaveBeenCalledWith("ext-1", { dateFrom: "2026-06-20" });
+    });
+
+    it("senza traccia del giro completo (scaduta o Redis svuotato) riscarica tutto e segnala i movimenti arrivati tardi", async () => {
+      const warn = vi.spyOn(logger, "warn");
+      vi.mocked(getAccountBalances).mockResolvedValue({
+        balance: { balanceAmount: { amount: "100.00", currency: "EUR" }, balanceType: "interimAvailable" },
+        rateLimit: null,
+      });
+      vi.mocked(getAccountTransactions).mockResolvedValue({
+        transactions: [
+          // Contabilizzato prima della finestra incrementale (20/06): un sync incrementale non l'avrebbe visto.
+          { internalTransactionId: "late-1", transactionAmount: { amount: "-5.00", currency: "EUR" }, bookingDate: "2026-06-01" },
+          { internalTransactionId: "recent-1", transactionAmount: { amount: "-5.00", currency: "EUR" }, bookingDate: "2026-07-19" },
+        ],
+        rateLimit: null,
+      });
+      await setLastSyncedAt(lastSync);
+      const result = await syncAccountLink(link, createMemoryStore());
+      expect(getAccountTransactions).toHaveBeenCalledWith("ext-1", {});
+      expect(result).toMatchObject({ status: "synced", newTransactionsCount: 2 });
+      expect(warn).toHaveBeenCalledWith("gocardless.sync.late_transactions", expect.objectContaining({ count: 1 }));
+      warn.mockRestore();
+    });
   });
 });

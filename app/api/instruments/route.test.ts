@@ -1,9 +1,9 @@
 import { NextRequest, after } from "next/server";
-import { eq, inArray } from "drizzle-orm";
+import { eq, gte, inArray, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { client, db } from "@/lib/db/client";
 import { authUser } from "@/lib/db/schema/auth";
-import { instrumentPrices, instrumentSymbols, instruments, userInstrumentPrices } from "@/lib/db/schema/investments";
+import { fxRates, instrumentPrices, instrumentSymbols, instruments, userInstrumentPrices } from "@/lib/db/schema/investments";
 import { redis } from "@/lib/redis/client";
 
 vi.mock("next/server", async (importOriginal) => {
@@ -93,8 +93,15 @@ describe("API strumenti", () => {
     expect(prices).toHaveLength(0);
   });
 
-  beforeAll(() => {
+  // The fake sources store a month of FX rates (USD, GBP, CHF) when an instrument in another currency is created:
+  // the files share one database, so the rates this file adds are removed at the end, the ones already there stay.
+  let startedAt = new Date();
+
+  beforeAll(async () => {
     process.env.MARKET_DATA_FAKE = "1";
+    // Database clock, the one that fills created_at.
+    const [row] = await db.execute<{ now: string }>(sql`select now() as now`);
+    startedAt = new Date(row.now);
   });
 
   beforeEach(async () => {
@@ -119,6 +126,7 @@ describe("API strumenti", () => {
 
   afterAll(async () => {
     delete process.env.MARKET_DATA_FAKE;
+    await db.delete(fxRates).where(gte(fxRates.createdAt, startedAt));
     redis.disconnect();
     await client.end();
   });

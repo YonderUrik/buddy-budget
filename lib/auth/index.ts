@@ -3,10 +3,15 @@ import 'server-only';
 import { localAccessPlugin } from "./local-plugin";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { bearer, lastLoginMethod, magicLink } from "better-auth/plugins";
+import { bearer, jwt, lastLoginMethod, magicLink } from "better-auth/plugins";
+import { cimd } from "@better-auth/cimd";
+import { fetchClientMetadataResource } from "@better-auth/cimd/node";
+import { mcp } from "@better-auth/mcp";
 import { APIError } from "better-auth/api";
 import { db } from "@/lib/db/client";
 import { authUser, authSession, authAccount, authVerification } from "@/lib/db/schema/auth";
+import * as oauthTables from "@/lib/db/schema/oauth";
+import { mcpResourceUrl, MCP_SCOPES, OAUTH_CONSENT_PATH, OAUTH_LOGIN_PATH } from "@/lib/mcp/config";
 import { categories } from "@/lib/db/schema/categories";
 import { defaultCategoryRows } from "@/lib/categories/seed";
 import { recordAuthEvent, requestLogger } from "@/lib/observability";
@@ -59,6 +64,20 @@ async function accountByEmail(email: string) {
   return user;
 }
 
+/**
+ * OAuth server for AI applications (MCP), only where it is enabled. Applications identify themselves with a public
+ * metadata document (CIMD), so there is no open registration endpoint; every one needs the user's consent.
+ */
+function mcpPlugins() {
+  const resource = mcpResourceUrl();
+  if (!resource) return [];
+  return [
+    jwt({ disableSettingJwtHeader: true }),
+    mcp({ resource, loginPage: OAUTH_LOGIN_PATH, consentPage: OAUTH_CONSENT_PATH, scopes: MCP_SCOPES }),
+    cimd({ fetchClientMetadataResource, metadataProfile: "mcp-2026-07-28" }),
+  ];
+}
+
 // Resolve lazily through the complete auth pipeline, including bearer authentication.
 const readPublicDemoSession: PublicDemoSessionReader = (headers) => auth.api.getSession({ headers });
 
@@ -70,6 +89,14 @@ export const auth = betterAuth({
       session: authSession,
       account: authAccount,
       verification: authVerification,
+      jwks: oauthTables.authJwks,
+      oauthClient: oauthTables.oauthClient,
+      oauthResource: oauthTables.oauthResource,
+      oauthClientResource: oauthTables.oauthClientResource,
+      oauthRefreshToken: oauthTables.oauthRefreshToken,
+      oauthAccessToken: oauthTables.oauthAccessToken,
+      oauthConsent: oauthTables.oauthConsent,
+      oauthClientAssertion: oauthTables.oauthClientAssertion,
     },
   }),
   plugins: [
@@ -161,7 +188,10 @@ export const auth = betterAuth({
     // The web keeps using the HttpOnly cookie. Unsigned tokens are accepted (the plugin signs them itself), so the
     // `token` returned by `/magic-link/verify` without a callbackURL works as is.
     bearer(),
+    ...mcpPlugins(),
   ],
+  // The jwt plugin would let any session mint tokens here: only the OAuth flow issues them.
+  disabledPaths: ["/token"],
   socialProviders: googleProvider,
   // Email and password: on for self-hosted installs (no email service needed), off on the hosted version.
   emailAndPassword: {

@@ -38,6 +38,7 @@ x-app-env: &app-env
   NOTIFICATIONS_MODE: execute
   PUBLIC_DEMO_ENABLED: 'true'
   SUPPORT_EMAIL_TO: ''
+  MCP_ENABLED: ${MCP_ENABLED:-}
   OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:?Configure the staging categorization API key}
   OPENROUTER_MODEL: ${OPENROUTER_MODEL:-deepseek/deepseek-v4.1-flash}
   LOG_LEVEL: info

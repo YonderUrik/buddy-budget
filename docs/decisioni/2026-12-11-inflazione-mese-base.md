@@ -1,0 +1,7 @@
+# Inflation base month for the real return (2026-12-11)
+
+The «Potere d'acquisto · Reale» figure in Investimenti › Performance divided the TWR by the HICP change from the **first month of the period** to the latest published month. For 1 Jan – 11 Dec 2026 in Italy that was January 2026 (99.5) → November 2026 (105.9) = +6.43%, dropping January's own change and starting from the winter-sales low; the right figure is December 2025 (100.5) → November 2026 = +5.37%, so the real return was shown about one point too low (−1.4% instead of about −0.4%, Daniele's example).
+
+Decision: a monthly index is the price level at the end of its month, and each end of the period moves to the nearest month boundary (at most half a month off; a period from 1 January starts from December's index, one ending on 11 December ends at November's); an end month not yet published falls back to the latest one. The formula stays compounded, `(1 + TWR) / (1 + inflation) − 1`; from one year up the card also shows the yearly equivalent, and the note names both months compared. The same function feeds Analitiche's historical real return, whose full-month windows now span all twelve months instead of eleven. Help text updated in it/en/de/fr. No migration, no new signal (a calculation fix).
+
+Kept as is: the index runs about one month behind the TWR (the card names the months); no day interpolation inside months, which would follow the seasonal sales dips of the Italian index. Living doc §4.9 of `docs/architecture/investments.md`.

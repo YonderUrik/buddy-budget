@@ -51,6 +51,8 @@ export interface ExternalAccount {
 export interface ConnectionAccountsResponse {
   externalAccounts: ExternalAccount[];
   existingAutoAccounts: { id: string; name: string }[];
+  /** Accounts a renewed consent replaces; `automatic` = relink them without showing the selection. */
+  renewal: { matches: { externalAccountId: string; accountId: string }[]; automatic: boolean };
 }
 
 export const BANK_CAPACITY_QUERY_KEY = ["gocardless", "capacity"] as const;
@@ -145,11 +147,11 @@ export function useConnectionAccountsQuery(connectionId: string) {
 export function useFinalizeConnectionMutation(connectionId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: FinalizeSelectionInput): Promise<{ jobId: string }> => {
+    mutationFn: async (input: FinalizeSelectionInput & { automatic?: boolean }): Promise<{ jobId: string }> => {
       const response = await fetch(`/api/gocardless/connections/${connectionId}/finalize`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(input),
+        body: JSON.stringify({ selections: input.selections }),
       });
       if (!response.ok) {
         const errorBody = await response.json().catch(() => null);
@@ -158,7 +160,9 @@ export function useFinalizeConnectionMutation(connectionId: string) {
       return response.json();
     },
     onSuccess: (_result, input) => {
-      track("bank_connect_completed", { accounts: input.selections.length });
+      const relinked = input.selections.filter((selection) => selection.mode === "existing").length;
+      if (relinked > 0) track("bank_renew_completed", { accounts: relinked, automatic: input.automatic === true });
+      if (relinked < input.selections.length) track("bank_connect_completed", { accounts: input.selections.length - relinked });
       queryClient.invalidateQueries({ queryKey: ["accounts"] });
       queryClient.invalidateQueries({ queryKey: ["gocardless", "connections", "status"] });
       queryClient.invalidateQueries({ queryKey: BANK_CAPACITY_QUERY_KEY });

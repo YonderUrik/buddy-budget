@@ -40,6 +40,8 @@ export const serverEnvSchema = z.object({
   SELF_HOSTED: optionalFlag,
   AUTH_PASSWORD: optionalFlag,
   ALLOW_SIGNUPS: optionalFlag,
+  // Read-only access for AI applications (lib/mcp/config.ts): off unless true.
+  MCP_ENABLED: optionalFlag,
   GOCARDLESS_SECRET_ID: optionalSecret,
   GOCARDLESS_SECRET_KEY: optionalSecret,
   // New bank connections (lib/gocardless/capacity.ts): empty = closed when hosted, open when self-hosted.

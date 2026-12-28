@@ -3,11 +3,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { UserDataSummary } from "@/lib/account/lifecycle";
 import type { UserSessionView } from "@/lib/account/sessions";
+import type { ConnectedApp } from "@/lib/mcp/connections";
 import { REAUTH_REQUIRED_CODE } from "@/lib/account/constants";
 import type { HomePagePath } from "@/lib/account/home-pages";
 import type { UpdateUserSettingsInput } from "@/lib/validation/user-settings";
 import type { SupportedCurrency } from "@/lib/validation/currency";
-import type { ProductCountry } from "@/lib/localization/config";
+import type { ProductCountry, Language } from "@/lib/localization/config";
 import { pageText } from "@/lib/localization/page-text";
 
 export type { UserDataSummary, UserSessionView };
@@ -15,8 +16,10 @@ export type { UserDataSummary, UserSessionView };
 /** Profilo e preferenze come li restituisce `GET /api/user/settings`. */
 export interface UserSettings {
   instance?: import("@/lib/selfhost").InstanceCapabilities | null;
+  /** AI applications can be connected on this instance (MCP). */
+  connectedAppsAvailable?: boolean;
   productCountry: ProductCountry;
-  language: "it" | "en" | "de";
+  language: Language;
   name: string;
   email: string;
   image: string | null;
@@ -36,6 +39,7 @@ export interface UserSettings {
 
 const SETTINGS_KEY = ["user-settings"] as const;
 const SESSIONS_KEY = ["user-sessions"] as const;
+const CONNECTED_APPS_KEY = ["user-connected-apps"] as const;
 const SUMMARY_KEY = ["user-data-summary"] as const;
 
 /** Errore di una richiesta di gestione account: `reauthRequired` se serve un accesso recente. */
@@ -113,6 +117,25 @@ export function useRevokeSessionMutation() {
       await request(url, { method: "DELETE" }, "Impossibile chiudere la sessione");
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: SESSIONS_KEY }),
+  });
+}
+
+/** AI applications allowed to read the user's data. */
+export function useConnectedAppsQuery() {
+  return useQuery({
+    queryKey: CONNECTED_APPS_KEY,
+    queryFn: () => getJson<ConnectedApp[]>("/api/user/connected-apps", "Impossibile caricare le app collegate"),
+  });
+}
+
+/** Disconnects an application: it loses access at once. */
+export function useDisconnectAppMutation() {
+  const queryClient = useQueryClient();
+  return useMutation<void, AccountActionError, string>({
+    mutationFn: async (clientId) => {
+      await request(`/api/user/connected-apps?clientId=${encodeURIComponent(clientId)}`, { method: "DELETE" }, "Impossibile scollegare l'app");
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: CONNECTED_APPS_KEY }),
   });
 }
 

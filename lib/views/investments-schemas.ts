@@ -45,7 +45,7 @@ const returnValues = z.object({
   twrAnnual: z.number().nullable(),
   moneyWeighted: z.number().nullable(),
   moneyWeightedAnnual: z.number().nullable(),
-  real: z.object({ value: z.number(), inflation: z.number(), throughMonth: z.string() }).nullable(),
+  real: z.object({ value: z.number(), annual: z.number().nullable(), inflation: z.number(), fromMonth: z.string(), throughMonth: z.string() }).nullable(),
   benchmarkStatus: z.enum(["none", "missing_prices", "ok"]),
   benchmark: z.object({ twr: z.number(), twrAnnual: z.number().nullable(), simulatedValue: z.number(), portfolioValue: z.number(), moneyWeighted: z.number().nullable(), depleted: z.boolean() }).nullable(),
   timingInsight: z.string().nullable(),

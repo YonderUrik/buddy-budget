@@ -120,7 +120,7 @@ function scrollToMovements(framesLeft = LIST_WAIT_FRAMES) {
  */
 function LinkFilters() {
   const params = useSearchParams();
-  const { setAccountId, setCategoryId, setSearchText, setPeriod, setReferenceDate } = useLiquidity();
+  const { setAccountId, setCategoryId, setFlowSelection, setSearchText, setPeriod, setReferenceDate } = useLiquidity();
   const account = params.get(LIQUIDITY_LINK_PARAMS.account);
   const category = params.get(LIQUIDITY_LINK_PARAMS.category);
   const text = params.get(LIQUIDITY_LINK_PARAMS.text);
@@ -131,6 +131,7 @@ function LinkFilters() {
     if (account === null && category === null && text === null && !onPeriod) return;
     setAccountId(account);
     setCategoryId(category);
+    setFlowSelection(null);
     setSearchText(text ?? "");
     if (onPeriod) {
       setPeriod(period);
@@ -141,7 +142,7 @@ function LinkFilters() {
     const query = rest.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
     if (category !== null || text !== null || onPeriod) scrollToMovements();
-  }, [account, category, text, period, date, setAccountId, setCategoryId, setSearchText, setPeriod, setReferenceDate]);
+  }, [account, category, text, period, date, setAccountId, setCategoryId, setFlowSelection, setSearchText, setPeriod, setReferenceDate]);
   return null;
 }
 

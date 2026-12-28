@@ -36,3 +36,5 @@ export { LegalAcceptancePanel } from "./legal-acceptance-panel";
 export type { LegalAcceptancePanelProps } from "./legal-acceptance-panel";
 export { useLegalConsent } from "./use-legal-consent";
 export type { LegalConsentState } from "./use-legal-consent";
+export { OAuthConsentPanel } from "./oauth-consent-panel";
+export type { OAuthConsentPanelProps } from "./oauth-consent-panel";

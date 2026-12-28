@@ -4,6 +4,7 @@ import type { ProviderId } from "@/lib/db/schema/investments";
 import type { FxProviderId, ProviderOutcome } from "@/lib/market-data/types";
 import type { MerchantNameSource } from "@/lib/categorization/merchant-name";
 import type { ClientErrorArea, ClientErrorKind } from "@/lib/client-errors";
+import type { Language } from "@/lib/localization/config";
 import type { AnalysisGroupBy, AnalysisMeasure } from "@/lib/commands/analysis";
 
 /** Prefisso comune di tutte le metriche applicative. */
@@ -162,6 +163,7 @@ export interface AsyncGaugeDeps {
   personalImports?: () => Promise<{ pending: number; overdue: number; failed: number; emailPending: number }>;
   dependencies?: () => Promise<Record<DependencyName, boolean>>;
   cronLastSuccess?: () => Promise<Partial<Record<CronName, number | null>>>;
+  cronLastDuration?: () => Promise<Partial<Record<CronName, number | null>>>;
   syncJobs?: () => Promise<{ active: number; stale: number }>;
   usage?: () => Promise<UsageSnapshot>;
   gocardlessCapacity?: () => Promise<GoCardlessCapacityReading>;
@@ -537,6 +539,24 @@ function createState(): MetricsState {
     },
   });
 
+  new Gauge({
+    name: `${METRIC_PREFIX}cron_last_duration_seconds`,
+    help: "Duration of the cron's last successful run (read from Redis, same on every pod; exact, unlike the HTTP histogram).",
+    labelNames: ["cron"],
+    registers: r,
+    async collect() {
+      this.reset();
+      const read = state.deps.cronLastDuration;
+      if (!read) return;
+      try {
+        const result = await read();
+        for (const [cron, seconds] of Object.entries(result)) if (typeof seconds === "number") this.set({ cron }, seconds);
+      } catch {
+        // no sample for this scrape
+      }
+    },
+  });
+
   // Una gauge con etichetta `state` invece di due gauge senza etichette: prom-client emette sempre 0
   // per una gauge senza etichette anche dopo reset(), e qui vogliamo l'assenza del dato se Redis è giù.
   new Gauge({
@@ -846,8 +866,8 @@ export function recordStartEvent(event: StartEvent): void {
   metrics().startEvents.inc({ event });
 }
 
-/** Public demo events; `language` (it/en/de) and `country` (IT/DE/OTHER) are the demo's profile, both closed enums. */
-export function recordPublicDemoEvent(event: PublicDemoEvent, language: "it" | "en" | "de", country: "IT" | "DE" | "OTHER"): void {
+/** Public demo events; `language` and `country` (IT/DE/OTHER) are the demo's profile, both closed enums. */
+export function recordPublicDemoEvent(event: PublicDemoEvent, language: Language, country: "IT" | "DE" | "OTHER"): void {
   metrics().publicDemoEvents.inc({ event, language, country });
 }
 

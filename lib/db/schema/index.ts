@@ -26,3 +26,4 @@ export * from "./goals";
 export * from "./import-format-profiles";
 export * from "./trade-republic";
 export * from "./ibkr-flex";
+export * from "./oauth";

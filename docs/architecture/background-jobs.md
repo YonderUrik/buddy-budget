@@ -158,12 +158,13 @@ On k3s the app runs as a standalone Node server. The usual cause of an interrupt
 
 ### 4.5 Price history backfill
 
-When an instrument with `priceMode = "auto"` lacks prices from a given date, `ensureHistory(instrument, fromKey, schedule)` starts a backfill through `schedule` (which is `after()` in routes):
+When an instrument with `priceMode = "auto"` needs prices over an interval, `ensureHistory(instrument, fromKey, schedule)` starts a backfill through `schedule` (which is `after()` in routes):
 
-1. `findFirstPriceDate` returns the first stored price. No work if it is on or before `fromKey`.
-2. `redisBackfillStore.tryStart` refuses a second start while a live backfill runs. A stale one (no update for `BACKFILL_STALE_MS`, 60 s) may restart.
-3. `backfillInstrument` reports `(done, total)`; each report writes `progress` and refreshes the heartbeat.
-4. `finish` writes `done` or `failed` with the saved count.
+1. `ensureHistory` claims the run with `tryStart(instrumentId, fromKey)`, which writes with `SET NX`: no work while a live backfill runs, and no second run from a simultaneous request. A stale one (no update for `BACKFILL_STALE_MS`, 60 s) may restart; a `done` one holds a cooldown (`BACKFILL_COOLDOWN_MS`, 6 h).
+2. `backfillInstrument` reports `(done, total)`; each report writes `progress` and refreshes the heartbeat.
+3. `finish` writes `done` or `failed` with the saved count.
+
+Whether a request is worth making is the caller's decision: `historyCovers()` in [`lib/investments/history.ts`](../../lib/investments/history.ts) compares `findCoveredFrom(instrumentId, fromKey, toKey, maxGapDays)` (the start of the stored coverage that reaches the requested end, reading consecutive-close gaps over `fromKey - maxGapDays .. toKey`) with the interval needed. `ensureHistory` itself does not inspect the stored prices, and the cooldown only blocks an interval a completed run already covered.
 
 The state is per instrument, not per user, because instruments are shared. `GET /api/instruments/backfill?ids=a,b` returns `BackfillStateView[]` only for instruments visible to the user (max 50 ids). `useBackfillStatusQuery` polls every 2 s (`BACKFILL_POLL_INTERVAL_MS`) while any state is running and not interrupted, then invalidates the investments overview. `useInstrumentPriceOnDateQuery` polls the same way while `loading` is true. Routes that call `ensureHistory` directly are `/api/instruments`, `/api/instruments/[id]/price`, `/quotation`, `/watch`, `/api/investments/transactions`, `/api/investments/transactions/[id]`, `/api/investments/portfolio`, `/api/investments/statements/[id]` and `/api/investments/import`; `/api/instruments/[id]/analysis` reaches it through [`lib/investments/title-view.ts`](../../lib/investments/title-view.ts).
 
@@ -207,7 +208,7 @@ recordCronRun(name, outcome, duration, { store: redisOpsStore, log })
 return 200 or 500 with counts only (never user data)
 ```
 
-`recordCronRun` increments `buddybudget_cron_runs_total{cron,outcome}`, logs `cron.<name>.completed` or `cron.<name>.failed`, and, on success only, writes `ops:heartbeat:cron:<name>`. The heartbeat is exported at scrape time as `buddybudget_cron_last_success_timestamp_seconds{cron}` and feeds the "cron did not run" alerts. A heartbeat write failure is logged as `cron.heartbeat.write_failed` and does not fail the cron.
+`recordCronRun` increments `buddybudget_cron_runs_total{cron,outcome}`, logs `cron.<name>.completed` or `cron.<name>.failed`, and, on success only, writes `ops:heartbeat:cron:<name>`. The heartbeat is exported at scrape time as `buddybudget_cron_last_success_timestamp_seconds{cron}` and feeds the "cron did not run" alerts. Next to it, `ops:duration:cron:<name>` keeps the exact duration of the last successful run, exported as `buddybudget_cron_last_duration_seconds{cron}`: use it rather than a quantile of `buddybudget_http_request_duration_seconds`, whose buckets jump from 10 s to 30 s (one run between them reads as 29 s at p95). A heartbeat write failure is logged as `cron.heartbeat.write_failed` and does not fail the cron.
 
 Schedules (UTC; the CronJobs set no `timeZone`):
 
@@ -249,6 +250,8 @@ Example. Last activity on 1 March. The warning is due on 23 May (83 days). If th
 ### 4.11 Notifications dedupe
 
 In `execute`, `deliver` first inserts the item keys into `notification_log` with `onConflictDoNothing`. If fewer keys come back than requested, another process owns them: the claimed ones are released and nothing is sent. If the send fails, all claimed keys are deleted so the next run retries. The run stops early after `RUN_TIME_BUDGET_MS` (240 s) and sets `timedOut: true`, staying inside `maxDuration`.
+
+Notification emails always show real amounts. `contextFor` binds an `Intl.NumberFormat` to the recipient's currency and resolved language and passes it as `EmailContext.money` to every template. The notification recipient query and type deliberately omit `hideAmounts`: that saved preference controls only the web interface. Email formatting does not use the frontend privacy-aware `lib/format.formatCurrency`, so existing and future summary rows stay independent of masking. Layout, translations and financial calculations are unchanged. Regression coverage in `lib/notifications/run.test.ts` checks HTML and plain text with both saved privacy choices and active frontend masking, signed/zero/decimal amounts, unavailable returns, and IT/EN/DE currency formats.
 
 ## 5. Limits and out of scope
 

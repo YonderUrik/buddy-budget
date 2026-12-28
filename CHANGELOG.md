@@ -2,6 +2,60 @@
 
 Tutte le modifiche rilevanti di BuddyBudget, versione per versione. Il file è mantenuto da release-please (vedi `docs/rilasci.md`).
 
+## [0.99.0](https://github.com/YonderUrik/buddy-budget/compare/v0.98.1...v0.99.0) (2026-12-28)
+
+
+### Features
+
+* read-only access for AI apps through MCP and OAuth ([#587](https://github.com/YonderUrik/buddy-budget/issues/587)) ([71b75c7](https://github.com/YonderUrik/buddy-budget/commit/71b75c712e80d71af380f5870fccd53227014c4c))
+
+## [0.98.1](https://github.com/YonderUrik/buddy-budget/compare/v0.98.0...v0.98.1) (2026-12-21)
+
+
+### Bug fixes
+
+* renewing a bank consent relinks the same account instead of creating a new one ([#584](https://github.com/YonderUrik/buddy-budget/issues/584)) ([6e2167d](https://github.com/YonderUrik/buddy-budget/commit/6e2167d2fb56f373f98f3ec4c3bdb27f79d15227))
+
+## [0.98.0](https://github.com/YonderUrik/buddy-budget/compare/v0.97.0...v0.98.0) (2026-12-12)
+
+
+### Features
+
+* open movements from the liquidity money flow ([#575](https://github.com/YonderUrik/buddy-budget/issues/575)) ([a647255](https://github.com/YonderUrik/buddy-budget/commit/a6472552f64d8253c61cf1677378b0a25f2e1cdf))
+* open transaction details from categorization cards ([#576](https://github.com/YonderUrik/buddy-budget/issues/576)) ([4f4df30](https://github.com/YonderUrik/buddy-budget/commit/4f4df30a17d2230b45d6d0992f45dd73b0e63fca))
+
+
+### Bug fixes
+
+* **deps:** bump the patch group across 1 directory with 5 updates ([#583](https://github.com/YonderUrik/buddy-budget/issues/583)) ([7616873](https://github.com/YonderUrik/buddy-budget/commit/7616873f16ca384c3fbe1e2a8c6807b52b857d73))
+* **deps:** bump the patch group in /landing with 2 updates ([#582](https://github.com/YonderUrik/buddy-budget/issues/582)) ([0f0318d](https://github.com/YonderUrik/buddy-budget/commit/0f0318dc5fb0328c2f8c6cad1c94503c36e43579))
+* keep the demo seed test green when other tests leave FX rates behind ([#578](https://github.com/YonderUrik/buddy-budget/issues/578)) ([8ab74f4](https://github.com/YonderUrik/buddy-budget/commit/8ab74f4741e4e3ac7b3fac0feb462e066f47b2ad))
+* start real-return inflation from the month before the period ([#574](https://github.com/YonderUrik/buddy-budget/issues/574)) ([59798fb](https://github.com/YonderUrik/buddy-budget/commit/59798fb19189970e741d2458060030af9b1ce6de))
+
+## [0.97.0](https://github.com/YonderUrik/buddy-budget/compare/v0.96.0...v0.97.0) (2026-11-15)
+
+
+### Features
+
+* **localization:** add French (fr-FR) interface language ([#564](https://github.com/YonderUrik/buddy-budget/issues/564)) ([35445b6](https://github.com/YonderUrik/buddy-budget/commit/35445b6f52476204750f45f0aba76ce85b94a9eb))
+* show the leverage of the broker account ([#558](https://github.com/YonderUrik/buddy-budget/issues/558)) ([9e6c281](https://github.com/YonderUrik/buddy-budget/commit/9e6c2810ed8cf572d3a9dffc0ba8d2b709dca5b1))
+
+
+### Bug fixes
+
+* **deps:** bump the patch group in /landing with 2 updates ([#569](https://github.com/YonderUrik/buddy-budget/issues/569)) ([bddb07d](https://github.com/YonderUrik/buddy-budget/commit/bddb07dc96758a3796ae0b4928046c150928923c))
+* **deps:** bump the patch group in /landing with 3 updates ([#561](https://github.com/YonderUrik/buddy-budget/issues/561)) ([b29a8d1](https://github.com/YonderUrik/buddy-budget/commit/b29a8d15341b91a8aaaf2ba2af04c47ddce0a791))
+* **deps:** bump the patch group with 4 updates ([#562](https://github.com/YonderUrik/buddy-budget/issues/562)) ([8e89a0b](https://github.com/YonderUrik/buddy-budget/commit/8e89a0b101b874e02782a8fc4394337a22691432))
+* **deps:** bump the patch group with 6 updates ([#570](https://github.com/YonderUrik/buddy-budget/issues/570)) ([acf6b58](https://github.com/YonderUrik/buddy-budget/commit/acf6b586b3c18f3fbc48e2a70165c8b9b92ac746))
+* keep email summary amounts independent of frontend privacy ([#560](https://github.com/YonderUrik/buddy-budget/issues/560)) ([0844489](https://github.com/YonderUrik/buddy-budget/commit/0844489662cc61a59e5d99ab63b1eeecfc4a78df))
+* start the price history backfill from the requested interval, not the first stored close ([#566](https://github.com/YonderUrik/buddy-budget/issues/566)) ([9f76115](https://github.com/YonderUrik/buddy-budget/commit/9f76115f2a16a8148f358f46285ac131a3164b38))
+* start visitors from France in French and record the French interface ([#568](https://github.com/YonderUrik/buddy-budget/issues/568)) ([6034d17](https://github.com/YonderUrik/buddy-budget/commit/6034d1754b36e5a2c99608337b8ef85b3f3382dd))
+
+
+### Performance
+
+* read only recent GoCardless transactions and export exact cron durations ([#567](https://github.com/YonderUrik/buddy-budget/issues/567)) ([4696505](https://github.com/YonderUrik/buddy-budget/commit/4696505a74c79099b3bf028b295388b3a5df8392))
+
 ## [0.96.0](https://github.com/YonderUrik/buddy-budget/compare/v0.95.0...v0.96.0) (2026-11-03)
 
 

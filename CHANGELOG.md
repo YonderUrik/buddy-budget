@@ -2,6 +2,13 @@
 
 Tutte le modifiche rilevanti di BuddyBudget, versione per versione. Il file è mantenuto da release-please (vedi `docs/rilasci.md`).
 
+## [0.99.0](https://github.com/YonderUrik/buddy-budget/compare/v0.98.1...v0.99.0) (2026-12-28)
+
+
+### Features
+
+* read-only access for AI apps through MCP and OAuth ([#587](https://github.com/YonderUrik/buddy-budget/issues/587)) ([71b75c7](https://github.com/YonderUrik/buddy-budget/commit/71b75c712e80d71af380f5870fccd53227014c4c))
+
 ## [0.98.1](https://github.com/YonderUrik/buddy-budget/compare/v0.98.0...v0.98.1) (2026-12-21)
 
 

@@ -10,6 +10,7 @@ import {
   DangerZoneSection,
   DataSection,
   AiCategorizationSection,
+  ConnectedAppsSection,
   NotificationsSection,
   PasswordSection,
   PreferencesSection,
@@ -96,6 +97,7 @@ function ImpostazioniContent() {
                 <ProfileSection settings={settings} />
                 {!settings.instance?.localMode && <PasswordSection settings={settings} recentLogin={recentLogin} />}
                 {!settings.instance?.localMode && <SessionsSection />}
+                {settings.connectedAppsAvailable && <ConnectedAppsSection />}
                 {settings.instance && <InstanceSection status={settings.instance} />}
               </>
             ),

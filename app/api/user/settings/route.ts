@@ -9,6 +9,7 @@ import { readJson, sessionOrUnauthorized } from "@/lib/account/route-session";
 import { resolveHomePage } from "@/lib/account/home-pages";
 import { updateUserSettingsSchema } from "@/lib/validation/user-settings";
 import { instanceCapabilities } from "@/lib/selfhost";
+import { isMcpEnabled } from "@/lib/mcp/config";
 import { requestLogger, withRoute } from "@/lib/observability";
 import { localizeDemo } from "@/lib/start/demo";
 
@@ -20,6 +21,7 @@ async function handleGet(request: NextRequest) {
   const providers = await listLinkedProviders(user.id);
   return Response.json({
     instance: process.env.SELF_HOSTED === "true" ? instanceCapabilities() : null,
+    connectedAppsAvailable: isMcpEnabled(),
     name: user.name,
     email: user.email,
     image: user.image ?? null,

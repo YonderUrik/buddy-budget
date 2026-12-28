@@ -19,7 +19,7 @@ async function handleGet(request: NextRequest) {
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return new Response(null, { status: 401 });
   bindRequestUser(session.user.id);
-  const availability = ibkrFlexAvailability();
+  const availability = ibkrFlexAvailability(session.user.id);
   return Response.json({ ...availability, connections: await listIbkrFlexConnections(session.user.id) }, { headers: privateHeaders });
 }
 
@@ -32,7 +32,7 @@ async function handlePost(request: NextRequest) {
   if (!isTrustedWriteOrigin(request)) return new Response(null, { status: 403 });
   const demoBlock = await rejectIfDemoActive(userId, resolveProfile(session.user).language);
   if (demoBlock) return demoBlock;
-  if (!ibkrFlexAvailability().configured) return Response.json({ reason: "unavailable_here" }, { status: 503 });
+  if (!ibkrFlexAvailability(userId).configured) return Response.json({ reason: "unavailable_here" }, { status: 503 });
   if (Number(request.headers.get("content-length") ?? 0) > 1024) return new Response(null, { status: 413 });
   const parsed = ibkrFlexConnectSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ reason: "invalid_input", field: parsed.error.issues[0]?.path[0] ?? null }, { status: 400 });

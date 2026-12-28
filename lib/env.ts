@@ -48,6 +48,7 @@ export const serverEnvSchema = z.object({
   BANK_CONNECTIONS_OPEN: optionalFlag,
   // Interactive Brokers Flex connections (lib/ibkr-flex/availability.ts): empty = closed when hosted, open when self-hosted.
   IBKR_FLEX_CONNECTIONS_OPEN: optionalFlag,
+  IBKR_FLEX_ALLOWED_USER_IDS: z.string().optional(),
   CRON_SECRET: z.string().min(CRON_SECRET_MIN_LENGTH),
   OLLAMA_BASE_URL: z.string().optional(),
   OLLAMA_MODEL: z.string().optional(),

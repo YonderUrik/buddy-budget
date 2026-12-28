@@ -25,6 +25,8 @@ x-app-env: &app-env
   SELF_HOSTED: "true"
   AUTH_PASSWORD: ${AUTH_PASSWORD:-}
   ALLOW_SIGNUPS: ${ALLOW_SIGNUPS:-}
+  # Read-only access for AI applications (/api/mcp): true needs an https APP_URL reachable from the internet.
+  MCP_ENABLED: ${MCP_ENABLED:-}
   # Optional integrations: empty = off (see deploy/selfhost/env.example).
   SMTP_URL: ${SMTP_URL:-}
   EMAIL_FROM: ${EMAIL_FROM:-}

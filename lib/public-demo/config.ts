@@ -48,6 +48,7 @@ export const PUBLIC_DEMO_BLOCKED_AUTH_PATHS: ReadonlySet<string> = new Set([
   "/revoke-sessions",
   "/revoke-other-sessions",
   "/update-session",
+  "/oauth2/consent",
 ]);
 
 /** Id of the demo account of a country and language, e.g. `public-demo-de-en`. */

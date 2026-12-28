@@ -2,6 +2,13 @@
 
 Tutte le modifiche rilevanti di BuddyBudget, versione per versione. Il file è mantenuto da release-please (vedi `docs/rilasci.md`).
 
+## [0.100.0](https://github.com/YonderUrik/buddy-budget/compare/v0.99.0...v0.100.0) (2026-12-28)
+
+
+### Features
+
+* connect Interactive Brokers through the Flex Web Service ([#565](https://github.com/YonderUrik/buddy-budget/issues/565)) ([0e106c4](https://github.com/YonderUrik/buddy-budget/commit/0e106c4695f53d09cad9dd5bca753ac3ec897729))
+
 ## [0.99.0](https://github.com/YonderUrik/buddy-budget/compare/v0.98.1...v0.99.0) (2026-12-28)
 
 

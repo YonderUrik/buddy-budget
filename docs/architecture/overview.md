@@ -431,6 +431,17 @@ Example (an analysis): on 3 November 2026 the user types «quanto spendo in medi
 
 Example (a help question): the user types «come importo un csv?». `isHelpQuestion` sees «come»; `matchHelp` finds «importo» and «csv» in the article `import-csv` (keywords «csv», «estratto conto»…) and nothing half as good elsewhere, so the card «Dalla guida» shows its answer, and Enter opens «Importa un file» (the article's `quickAdd`). For «perché alcuni movimenti non contano nelle spese?» the rules no longer read a total of spending (`isHowToQuestion`: «perché», «come faccio», «how do I», «warum»… never open a question about figures) and find two articles, «Dividi» and transfers, each covering part of it; a tap on «Chiedi all'AI» returns `{"help":{"answer":"Un movimento non conta nelle spese quando ha la categoria «Trasferimenti tra i miei conti» o quando con «Dividi» ne hai escluso una parte…","articles":["giroconti","dividi"]}}`, and the card shows that text with the two articles under it.
 
+### 4.20 AI applications (MCP)
+
+`/api/mcp` serves AI applications such as Claude, off unless `MCP_ENABLED=true`. The app is its own OAuth server (`@better-auth/mcp`); applications identify themselves with a Client ID Metadata Document.
+
+- **Permissions**: `finance:read` is required, `finance:write` is optional and can be refused on the consent page. The endpoint reads the consent at every call, so revoking takes effect at once; write tools need the scope in both the token and the consent.
+- **Tools**: the five summaries in `lib/mcp/server.ts` reuse the loaders in `lib/views`. All the others are declared in `app/api/mcp/tools/`, one file per area, and call the app's route handlers in process through `callRoute`. A new tool is an entry in one of those files; it holds no business logic.
+- **Identity**: `runAsMcpUser` sets the user for the duration of the call and a better-auth hook returns it from `getSession`. The session is dated 1970, so routes that need a recent sign-in refuse.
+- **Not offered**: sign-in, sessions, wiping data, bank and broker connections, imports, consents.
+
+Tests: `app/api/mcp/route.test.ts`. Decisions: `docs/decisioni/2026-12-28-mcp-read-only-oauth.md`, `docs/decisioni/2026-12-28-mcp-write-tools.md`.
+
 ## 5. Limits and out of scope
 
 - The layer rule is a convention; no lint rule enforces it, and `components/ui/` depends on `components/motion/` and `lib/`.

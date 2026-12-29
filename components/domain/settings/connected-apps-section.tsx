@@ -1,6 +1,6 @@
 "use client";
 
-/** AI applications the user allowed to read their data, with the address to connect a new one. */
+/** AI applications the user allowed to read or change their data, with the address to connect a new one. */
 
 import * as React from "react";
 import { Loader2, Plug } from "lucide-react";
@@ -26,7 +26,7 @@ export function ConnectedAppsSection() {
       id="impostazioni-app-collegate"
       title={tr("App AI collegate")}
       icon={Plug}
-      description={tr("App come Claude che possono leggere i tuoi dati, senza modificarli. Per collegarne una, aggiungi questo indirizzo tra i suoi connettori.")}
+      description={tr("App come Claude che possono leggere i tuoi dati e, solo se lo consenti, modificarli. Per collegarne una, aggiungi questo indirizzo tra i suoi connettori. Per cambiare il permesso, scollegala e collegala di nuovo.")}
     >
       <code className="w-fit max-w-full select-all break-all rounded-lg bg-muted px-3 py-2 text-xs">{`${origin}${MCP_PATH}`}</code>
       {isLoading ? (
@@ -41,7 +41,9 @@ export function ConnectedAppsSection() {
             <li key={app.clientId} className="flex items-center gap-3 py-3">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium text-foreground">{app.name}</p>
-                <p className="text-xs text-muted-foreground">{tr("Collegata il {0}", { 0: formatLongDate(new Date(app.connectedAt)) })}</p>
+                <p className="text-xs text-muted-foreground">
+                  {app.canWrite ? tr("Lettura e modifiche") : tr("Solo lettura")} · {tr("Collegata il {0}", { 0: formatLongDate(new Date(app.connectedAt)) })}
+                </p>
               </div>
               <Button type="button" size="sm" variant="outline" onClick={() => disconnect.mutate(app.clientId)} disabled={disconnect.isPending}>
                 {disconnect.isPending && disconnect.variables === app.clientId && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}

@@ -1,14 +1,15 @@
 import { parseFlag } from "@/lib/instance/config";
 import { isLocalMode } from "@/lib/selfhost/local-mode";
 import { MCP_PATH } from "./paths";
+import { MCP_READ_SCOPE, MCP_WRITE_SCOPE } from "./scopes";
+
+export { MCP_READ_SCOPE, MCP_WRITE_SCOPE };
 
 type Env = Record<string, string | undefined>;
 
-/** The only permission an application can ask for: reading the user's figures. */
-export const MCP_READ_SCOPE = "finance:read";
 /** Keeps the application connected after the first hour (refresh token). */
 export const MCP_OFFLINE_SCOPE = "offline_access";
-export const MCP_SCOPES = [MCP_READ_SCOPE, MCP_OFFLINE_SCOPE];
+export const MCP_SCOPES = [MCP_READ_SCOPE, MCP_WRITE_SCOPE, MCP_OFFLINE_SCOPE];
 /** Page the authorization server sends signed-out users to: it hands over to the normal login page. */
 export const OAUTH_LOGIN_PATH = "/oauth/login";
 /** Page where the user allows or refuses an application. */

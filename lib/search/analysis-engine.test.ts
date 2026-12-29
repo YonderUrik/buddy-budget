@@ -74,6 +74,16 @@ describe("runAnalysis", () => {
     expect(run(ask({ ...october }), { text: "esselunga" }).count).toBe(2);
   });
 
+  it("leaves money set aside out of spending unless the question names it", () => {
+    const withFund = { ...context, categories: new Map<string, AnalysisCategory>([...categories, ["fondo", { name: "Fondo emergenza", type: "futuro", isFallback: false }]]) };
+    const more = [...rows, row("2026-10-05", -1000, "fondo", "Fondo")];
+    const query = ask({ from: "2026-10-01", to: "2026-10-31" });
+    const total = (filters: Partial<ResolvedFilters> = {}) => runAnalysis(more, query, { ...noFilters, ...filters }, withFund).total;
+    expect(total()).toBe(200);
+    expect(total({ group: "futuro" })).toBe(1000);
+    expect(total({ categoryId: "fondo" })).toBe(1000);
+  });
+
   it("averages per movement, per month from the first movement, and the median", () => {
     expect(run(ask({ ...october, measure: "media" })).value).toBeCloseTo(66.67, 2);
     // From 2 January (first movement) to 31 October: about 10 months, 320 € spent.

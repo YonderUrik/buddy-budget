@@ -824,7 +824,7 @@
   "Meno di un anno di dati: i numeri sono indicativi.": "Moins d’un an de données : les chiffres sont indicatifs.",
   "Menu": "Menus",
   "Menu di navigazione": "Menu de navigation",
-  "Messo da parte": "Mettre de côté",
+  "Messo da parte": "Mis de côté",
   "Metodi di accesso": "Méthodes d'accès",
   "Metti le percentuali che trovi nella scheda dell'emittente (KID o sito del fondo). Quello che manca a 100% resta &ldquo;non classificato&rdquo;. La correzione vale solo per te.": "Saisissez les pourcentages que vous retrouvez dans la fiche de l'émetteur (KID ou site internet du fonds). Ce qui manque dans 100% reste « non classé ». La correction ne s'applique qu'à vous.",
   "Mi manca qualche colonna": "il me manque quelques colonnes",
@@ -2023,7 +2023,7 @@
   "Accesso": "Accès",
   "Accedi": "Connectez-vous",
   "Non classificato": "Non classé",
-  "Avanzo": "j'avance",
+  "Avanzo": "Reste",
   "Affitto, rata del mutuo, condominio": "Loyer, versement hypothécaire, copropriété",
   "Luce, gas, acqua, internet, cellulare": "Électricité, gaz, eau, internet, téléphone portable",
   "Supermercato, alimentari, casalinghi": "Supermarché, alimentation, articles ménagers",
@@ -5877,5 +5877,8 @@
   "la più lunga": "la plus longue",
   "lascia vuoto": "laisser vide",
   "Collegato a Interactive Brokers": "Connecté à Interactive Brokers",
-  "Saldo dal broker": "Solde du courtier"
+  "Saldo dal broker": "Solde du courtier",
+  "In più hai messo da parte {0}: non conta tra le spese.": "Vous avez aussi mis de côté {0} : cela ne compte pas dans les dépenses.",
+  "Sono entrati {0}: {1} sono andati in spese, {2} li hai messi da parte e {3} sono rimasti.": "{0} sont entrés : {1} sont partis en dépenses, vous avez mis de côté {2} et il est resté {3}.",
+  "Sono entrati {0}: ne hai spesi {1} e messi da parte {2}. {3} sono arrivati dai risparmi.": "{0} sont entrés : vous avez dépensé {1} et mis de côté {2}. {3} sont venus de votre épargne."
 }

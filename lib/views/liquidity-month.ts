@@ -15,6 +15,7 @@ import {
   filterTransactions,
   startOfMonth,
 } from "@/lib/calc/expenses";
+import { computeSetAside, withoutSetAside } from "@/lib/calc/set-aside";
 import { toDateKey } from "@/lib/calc/net-worth";
 import { EXPENSE_GROUPS, EXPENSE_GROUP_KEYS, UNCATEGORIZED_GROUP_KEY } from "@/lib/categories/groups";
 import type { Account } from "@/lib/db/schema/accounts";
@@ -48,7 +49,7 @@ export function buildLiquidityMonth(input: LiquidityMonthInputs): LiquidityMonth
   const locale = LANGUAGE_LOCALES[language];
   const month = { from: startOfMonth(today), to: endOfMonth(today) };
   const scoped = filterTransactions(input.transactions, { categoryId: null, searchText: "", accountId: input.accountId });
-  const pace = computeMonthPace(scoped, input.budgets, today);
+  const pace = computeMonthPace(scoped, input.budgets, today, input.categories);
   const totals = computeGroupTotals(scoped, input.categories, "mese", today, today);
   const breakdown = new Map(computeCategoryBreakdown(scoped, input.categories, "mese", today, today).map((row) => [row.categoryId, row]));
   const categoryById = new Map(input.categories.map((category) => [category.id, category]));
@@ -75,7 +76,7 @@ export function buildLiquidityMonth(input: LiquidityMonthInputs): LiquidityMonth
   const kpis = computeKpis(scoped, input.budgets, "mese", today, today);
   const monthLabel = new Intl.DateTimeFormat(locale, { month: "long" }).format(today);
   // The sentence above the feed describes the whole month (all accounts), as on the web.
-  const voicePace = input.accountId ? computeMonthPace(input.transactions, input.budgets, today) : pace;
+  const voicePace = input.accountId ? computeMonthPace(input.transactions, input.budgets, today, input.categories) : pace;
 
   return {
     currency: input.currency,
@@ -83,7 +84,8 @@ export function buildLiquidityMonth(input: LiquidityMonthInputs): LiquidityMonth
     month: { from: toDateKey(month.from), to: toDateKey(month.to), label: monthLabel },
     accountId: input.accountId,
     accounts: { total: computeAccountsKpi(input.accounts).totalLiquidity, count: input.accounts.length },
-    spent: computeSummary(scoped, month).speseEffettive,
+    spent: computeSummary(withoutSetAside(scoped, input.categories), month).speseEffettive,
+    setAside: computeSetAside(scoped, input.categories, month),
     income: computeIncomeSummary(scoped, month).entrateEffettive,
     pace,
     groups: EXPENSE_GROUP_KEYS.map((key) => ({ key, label: translate(language, EXPENSE_GROUPS[key].label), amount: totals[key] })),

@@ -9,6 +9,9 @@ export type CategoryType = (typeof CATEGORY_TYPES)[number];
 export const EXPENSE_GROUP_KEYS = ["dovuta", "voluta", "futuro", "saltuaria"] as const;
 export type ExpenseGroup = (typeof EXPENSE_GROUP_KEYS)[number];
 
+/** Group of money that stays the user's (savings, investments): an outflow, but not spending (`lib/calc/set-aside.ts`). */
+export const SET_ASIDE_GROUP_KEY = "futuro" satisfies ExpenseGroup;
+
 /** Bucket statistico delle spese su categoria fallback (o non classificabile): non è un tipo categoria. */
 export const UNCATEGORIZED_GROUP_KEY = "daCategorizzare";
 export type CategoryGroupKey = ExpenseGroup | typeof UNCATEGORIZED_GROUP_KEY;

@@ -17,8 +17,9 @@ import {
 } from "@/lib/calc/expenses";
 import { computeMonthPace } from "@/lib/calc/month-pace";
 import { getTrendRange } from "@/lib/calc/movements";
+import { computeSetAside, withoutSetAside } from "@/lib/calc/set-aside";
 import { toDateKey } from "@/lib/calc/net-worth";
-import { EXPENSE_GROUP_KEYS, GROUP_DISPLAY, UNCATEGORIZED_GROUP_KEY, type CategoryGroupKey } from "@/lib/categories/groups";
+import { EXPENSE_GROUP_KEYS, GROUP_DISPLAY, SET_ASIDE_GROUP_KEY, UNCATEGORIZED_GROUP_KEY, type CategoryGroupKey } from "@/lib/categories/groups";
 import type { Budget } from "@/lib/db/schema/budgets";
 import type { Category } from "@/lib/db/schema/categories";
 import type { Transaction } from "@/lib/db/schema/transactions";
@@ -54,16 +55,17 @@ export function buildLiquidityAnalysis(input: LiquidityAnalysisInputs): Liquidit
   const scoped = filterTransactions(input.transactions, { categoryId: null, searchText: "", accountId: input.accountId });
   const range = getPeriodRange(period, referenceDate);
   const previous = getPreviousPeriodRange(period, referenceDate);
-  const spent = computeSummary(scoped, range).speseEffettive;
-  const spentBefore = computeSummary(scoped, previous).speseEffettive;
-  const curve = buildCumulativeSpend(scoped, range, today);
+  const spending = withoutSetAside(scoped, categories);
+  const spent = computeSummary(spending, range).speseEffettive;
+  const spentBefore = computeSummary(spending, previous).speseEffettive;
+  const curve = buildCumulativeSpend(spending, range, today);
   const isCurrentMonth = period === "mese" && range.from.getTime() <= today.getTime() && today.getTime() <= range.to.getTime();
-  const typical = isCurrentMonth ? computeMonthPace(scoped, budgets, today).typical : null;
+  const typical = isCurrentMonth ? computeMonthPace(scoped, budgets, today, categories).typical : null;
 
   const breakdown = computeCategoryBreakdown(scoped.filter(isExpense), categories, period, referenceDate, today)
     .filter((c) => c.amount > 0)
     .sort((a, b) => b.amount - a.amount);
-  const heaviest = breakdown[0] ?? null;
+  const heaviest = breakdown.find((c) => c.group !== SET_ASIDE_GROUP_KEY) ?? null;
   const budgetById = new Map(budgets.filter((b) => Number(b.monthlyAmount) > 0).map((b) => [b.categoryId, scaleBudgetForPeriod(Number(b.monthlyAmount), period)]));
   const groups = ([...EXPENSE_GROUP_KEYS, UNCATEGORIZED_GROUP_KEY] as CategoryGroupKey[])
     .map((key) => {
@@ -79,7 +81,7 @@ export function buildLiquidityAnalysis(input: LiquidityAnalysisInputs): Liquidit
     .sort((x, y) => y.amount - x.amount);
 
   const incomeSources = computeIncomeSources(scoped, categories, range).map(({ categoryId, name, color, icon, amount, quotaPct }) => ({ categoryId, name, color, icon, amount, quotaPct }));
-  const savings = computeAccumulatedSavings(scoped, getTrendRange(period, referenceDate)).map((entry) => ({ month: monthKey(entry.year, entry.month), cumulative: entry.cumulative }));
+  const savings = computeAccumulatedSavings(spending, getTrendRange(period, referenceDate)).map((entry) => ({ month: monthKey(entry.year, entry.month), cumulative: entry.cumulative }));
   const saved = savings.length > 0 ? savings[savings.length - 1].cumulative : 0;
 
   return {
@@ -92,6 +94,7 @@ export function buildLiquidityAnalysis(input: LiquidityAnalysisInputs): Liquidit
     isCurrentMonth,
     spent,
     spentBefore,
+    setAside: computeSetAside(scoped, categories, range),
     delta: spent - spentBefore,
     curve,
     typical,

@@ -5877,5 +5877,8 @@
   "Nessuna app collegata.": "No connected apps.",
   "Collegata il {0}": "Connected on {0}",
   "App non trovata": "App not found",
-  "Apri BuddyBudget per completare o riattivare il tuo account.": "Open BuddyBudget to complete or reactivate your account."
+  "Apri BuddyBudget per completare o riattivare il tuo account.": "Open BuddyBudget to complete or reactivate your account.",
+  "In più hai messo da parte {0}: non conta tra le spese.": "You also set aside {0}: it does not count as spending.",
+  "Sono entrati {0}: {1} sono andati in spese, {2} li hai messi da parte e {3} sono rimasti.": "{0} came in: {1} went on expenses, you set aside {2} and {3} was left.",
+  "Sono entrati {0}: ne hai spesi {1} e messi da parte {2}. {3} sono arrivati dai risparmi.": "{0} came in: you spent {1} and set aside {2}. {3} came from your savings."
 }

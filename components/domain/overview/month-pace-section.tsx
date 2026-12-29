@@ -43,6 +43,12 @@ export function MonthPaceSection({ pace, monthLabel, currency, href = "/liquidit
           <dt className="text-muted-foreground">{tr("Entrate ricevute")}</dt>
           <dd className="font-heading text-lg font-medium tabular-nums text-pos">{format(pace.income)}</dd>
         </div>
+        {pace.setAsideSoFar > 0 && (
+          <div>
+            <dt className="text-muted-foreground">{tr("Messo da parte")}</dt>
+            <dd className="font-heading text-lg font-medium tabular-nums text-foreground">{format(pace.setAsideSoFar)}</dd>
+          </div>
+        )}
         {budgetUsed !== null && pace.budgetTotal !== null ? (
           <div>
             <dt className="text-muted-foreground">{tr("Budget")}</dt>

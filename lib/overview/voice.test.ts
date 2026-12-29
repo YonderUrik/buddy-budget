@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { MonthPace } from "@/lib/calc/month-pace";
 import { buildVoiceLines, greetingFor } from "./voice";
 
-const basePace: MonthPace = { spentSoFar: 997, typicalSoFar: 574, income: 0, budgetTotal: null, budgetSpent: 0, dayOfMonth: 6, daysInMonth: 31, current: [], typical: null };
+const basePace: MonthPace = { spentSoFar: 997, setAsideSoFar: 0, typicalSoFar: 574, income: 0, budgetTotal: null, budgetSpent: 0, dayOfMonth: 6, daysInMonth: 31, current: [], typical: null };
 const today = new Date(2026, 9, 6);
 // Currency formatting uses non-breaking spaces: compare with plain ones.
 const text = (lines: ReturnType<typeof buildVoiceLines>) => lines.map((l) => l.segments.map((s) => s.text).join("").replace(/\s/g, " "));

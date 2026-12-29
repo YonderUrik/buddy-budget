@@ -12,8 +12,9 @@ import "server-only";
  * - Amounts are the effective ones, after «Dividi» (`amount - excluded_amount`), like the totals in Movimenti.
  */
 
-import { and, desc, eq, gt, gte, lt, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, lt, lte, notInArray, sql } from "drizzle-orm";
 import type { BalanceQuestion, DataQuestion, NetWorthQuestion, PortfolioQuestion, TotalQuestion } from "@/lib/commands/question";
+import { SET_ASIDE_GROUP_KEY } from "@/lib/categories/groups";
 import { withMerchantLogos } from "@/lib/categorization/merchant-logo/attach";
 import { db } from "@/lib/db/client";
 import { accounts, categories, instruments, transactions } from "@/lib/db/schema";
@@ -84,7 +85,9 @@ async function answerTotal(userId: string, question: TotalQuestion, options: Ans
     answerHit({ icon: "totale", title, amount: cents(direction === "uscite" ? -total : total), answer: { kind: "totale", source: options.source, direction, period, count, ...extra }, ...rest });
 
   if (subject === "") {
-    const { total, count } = await sum(and(inPeriod, gte(transactions.date, period.from)));
+    // «Quanto ho speso»: money set aside («Te futuro») is not spending, as in Panoramica and Liquidità.
+    const setAside = db.select({ id: categories.id }).from(categories).where(and(eq(categories.userId, userId), eq(categories.type, SET_ASIDE_GROUP_KEY), eq(categories.isFallback, false)));
+    const { total, count } = await sum(and(inPeriod, gte(transactions.date, period.from), direction === "uscite" ? notInArray(transactions.categoryId, setAside) : undefined));
     return { hit: answer("", total, count, { category: false, partial: false }, { href: movementsLink(null, "", { kind: period.kind, date: period.from }) }), capped: false };
   }
 

@@ -33,6 +33,8 @@ export interface SpendGroup {
   /** Token CSS del colore del gruppo. */
   color: string;
   amount: number;
+  /** Money set aside («Te futuro»): listed with the others, but out of the donut and of the shares of spending. */
+  setAside?: boolean;
   categories: readonly SpendCategory[];
 }
 
@@ -123,7 +125,7 @@ function GroupBlock({ group, total, currency, visible, open, highlighted, locked
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">{tr(group.label)}</span>
           <span className="block text-sm text-text-2">
-            {Math.round((group.amount / (total || 1)) * 100)}{tr("% delle spese ·")}{" "}{group.categories.length}{" "}{group.categories.length === 1 ? tr("categoria") : tr("categorie")}
+            {group.setAside ? `${tr("Messo da parte")} · ` : <>{Math.round((group.amount / (total || 1)) * 100)}{tr("% delle spese ·")}{" "}</>}{group.categories.length}{" "}{group.categories.length === 1 ? tr("categoria") : tr("categorie")}
           </span>
         </span>
         <span className="font-heading font-semibold tabular-nums">{money(group.amount)}</span>
@@ -167,8 +169,9 @@ export function SpendByGroup({ groups, currency, visibleCategories = DEFAULT_VIS
   const [hoveredKey, setHoveredKey] = React.useState<string | null>(null);
   const [lockedKey, setLockedKey] = React.useState<string | null>(null);
   const [openKeys, setOpenKeys] = React.useState<ReadonlySet<string>>(new Set());
-  const total = groups.reduce((sum, g) => sum + g.amount, 0);
-  const slices = groups.map((g) => ({ key: g.key, label: g.label, value: g.amount, color: g.color }));
+  const spending = groups.filter((g) => !g.setAside);
+  const total = spending.reduce((sum, g) => sum + g.amount, 0);
+  const slices = spending.map((g) => ({ key: g.key, label: g.label, value: g.amount, color: g.color }));
   const focusKey = hoveredKey ?? lockedKey;
   const toggleOpen = (key: string, force?: boolean) =>
     setOpenKeys((current) => {
@@ -186,9 +189,9 @@ export function SpendByGroup({ groups, currency, visibleCategories = DEFAULT_VIS
   };
   return (
     <div className="flex flex-wrap items-center gap-8">
-      <div className="self-start">
-        <CategoryDonut slices={slices} currency={currency} centerLabel="di spese" focusKey={focusKey} onHoverChange={setHoveredKey} onSelect={selectSlice} />
-      </div>
+      {slices.length > 0 && <div className="self-start">
+        <CategoryDonut slices={slices} currency={currency} centerLabel="di spese" focusKey={slices.some((s) => s.key === focusKey) ? focusKey : null} onHoverChange={setHoveredKey} onSelect={selectSlice} />
+      </div>}
       <ul className="flex min-w-60 flex-1 flex-col gap-1.5">
         {groups.map((g) => (
           <GroupBlock

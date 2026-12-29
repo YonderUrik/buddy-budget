@@ -1,13 +1,17 @@
 import type { Budget } from "@/lib/db/schema/budgets";
 import type { Transaction } from "@/lib/db/schema/transactions";
+import type { Category } from "@/lib/db/schema/categories";
 import { addMonths, computeIncomeSummary, computeSummary, endOfMonth, startOfDay, startOfMonth } from "./expenses";
+import { computeSetAside, withoutSetAside } from "./set-aside";
 
 /** Quanti mesi precedenti si usano per stimare "quanto si spende di solito" a questo punto del mese. */
 export const MONTH_PACE_LOOKBACK = 3;
 
 export interface MonthPace {
-  /** Spese effettive dall'inizio del mese a oggi. */
+  /** Effective spending from the start of the month to today, without the money set aside. */
   spentSoFar: number;
+  /** Money moved to savings and investments («Te futuro») from the start of the month to today. */
+  setAsideSoFar: number;
   /** Media delle spese effettive degli ultimi mesi fino allo stesso giorno (null senza storico). */
   typicalSoFar: number | null;
   /** Entrate effettive del mese a oggi. */
@@ -41,12 +45,15 @@ function cumulativeByDay(transactions: Transaction[], monthStart: Date, lastDay:
  * Ritmo di spesa del mese corrente: speso finora contro la media dello stesso tratto di mese nei tre mesi
  * precedenti, entrate e budget. Il confronto usa lo stesso giorno (clamp nei mesi corti) per non penalizzare
  * l'inizio mese. Lo storico conta solo se almeno un mese precedente ha movimenti.
+ * `categories` tells real spending from money set aside, which stays out of the figures and curves; a budget on a
+ * «Te futuro» category still counts in `budgetSpent`.
  */
-export function computeMonthPace(transactions: Transaction[], budgets: Budget[], today: Date): MonthPace {
+export function computeMonthPace(transactions: Transaction[], budgets: Budget[], today: Date, categories: Category[]): MonthPace {
   const day = startOfDay(today);
   const monthStart = startOfMonth(day);
   const elapsed = { from: monthStart, to: day };
-  const { speseEffettive: spentSoFar } = computeSummary(transactions, elapsed);
+  const spending = withoutSetAside(transactions, categories);
+  const { speseEffettive: spentSoFar } = computeSummary(spending, elapsed);
   const { entrateEffettive: income } = computeIncomeSummary(transactions, elapsed);
 
   const past: number[] = [];
@@ -59,9 +66,9 @@ export function computeMonthPace(transactions: Transaction[], budgets: Budget[],
     const full = { from, to: endOfMonth(from) };
     const hasData = computeSummary(transactions, full).uscite > 0;
     if (hasData) {
-      past.push(computeSummary(transactions, { from, to }).speseEffettive);
+      past.push(computeSummary(spending, { from, to }).speseEffettive);
       // La curva di un mese più corto si prolunga col suo ultimo valore, così le medie hanno sempre `daysInMonth` punti.
-      const curve = cumulativeByDay(transactions, from, lastDay);
+      const curve = cumulativeByDay(spending, from, lastDay);
       pastCurves.push(Array.from({ length: daysInMonth }, (_, i) => curve[Math.min(i, lastDay - 1)]));
     }
   }
@@ -78,13 +85,14 @@ export function computeMonthPace(transactions: Transaction[], budgets: Budget[],
 
   return {
     spentSoFar,
+    setAsideSoFar: computeSetAside(transactions, categories, elapsed),
     typicalSoFar,
     income,
     budgetTotal,
     budgetSpent,
     dayOfMonth: day.getDate(),
     daysInMonth,
-    current: cumulativeByDay(transactions, monthStart, day.getDate()),
+    current: cumulativeByDay(spending, monthStart, day.getDate()),
     typical,
   };
 }

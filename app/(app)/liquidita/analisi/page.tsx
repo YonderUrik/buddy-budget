@@ -24,7 +24,7 @@ import {
   type SpendGroup,
 } from "@/components/domain/liquidity";
 import { track } from "@/lib/analytics";
-import { EXPENSE_GROUP_KEYS, GROUP_DISPLAY, UNCATEGORIZED_GROUP_KEY, type CategoryGroupKey } from "@/lib/categories/groups";
+import { EXPENSE_GROUP_KEYS, GROUP_DISPLAY, SET_ASIDE_GROUP_KEY, UNCATEGORIZED_GROUP_KEY, type CategoryGroupKey } from "@/lib/categories/groups";
 import { authClient } from "@/lib/auth/client";
 import { computeAccumulatedSavings, computeIncomeSources } from "@/lib/calc/cashflow";
 import {
@@ -38,6 +38,7 @@ import {
   startOfDay,
 } from "@/lib/calc/expenses";
 import { computeMonthPace } from "@/lib/calc/month-pace";
+import { computeSetAside, withoutSetAside } from "@/lib/calc/set-aside";
 import { getTrendRange } from "@/lib/calc/movements";
 import { buildAnalysisSentence } from "@/lib/liquidity/analysis-sentence";
 import type { FlowMovementTarget } from "@/lib/liquidity/flow-movements";
@@ -73,17 +74,20 @@ export default function LiquiditaAnalisiPage() {
 
   const range = getPeriodRange(period, referenceDate);
   const previous = getPreviousPeriodRange(period, referenceDate);
-  const spent = computeSummary(scoped, range).speseEffettive;
-  const spentBefore = computeSummary(scoped, previous).speseEffettive;
-  const curve = React.useMemo(() => buildCumulativeSpend(scoped, range, today), [scoped, range, today]);
+  // Money set aside («Te futuro») is shown apart, not as spending; without the categories it cannot be told yet.
+  const spending = React.useMemo(() => (categoriesQuery.data ? withoutSetAside(scoped, categories) : []), [scoped, categories, categoriesQuery.data]);
+  const setAside = React.useMemo(() => computeSetAside(scoped, categories, range), [scoped, categories, range]);
+  const spent = computeSummary(spending, range).speseEffettive;
+  const spentBefore = computeSummary(spending, previous).speseEffettive;
+  const curve = React.useMemo(() => buildCumulativeSpend(spending, range, today), [spending, range, today]);
   const isCurrentMonth = period === "mese" && range.from.getTime() <= today.getTime() && today.getTime() <= range.to.getTime();
-  const typical = React.useMemo(() => (isCurrentMonth ? computeMonthPace(scoped, budgets, today).typical : null), [isCurrentMonth, scoped, budgets, today]);
+  const typical = React.useMemo(() => (isCurrentMonth ? computeMonthPace(scoped, budgets, today, categories).typical : null), [isCurrentMonth, scoped, budgets, today, categories]);
 
   const breakdown = React.useMemo(
     () => computeCategoryBreakdown(scoped.filter(isExpense), categories, period, referenceDate, today).filter((c) => c.amount > 0).sort((a, b) => b.amount - a.amount),
     [scoped, categories, period, referenceDate, today]
   );
-  const heaviest = breakdown[0];
+  const heaviest = breakdown.find((c) => c.group !== SET_ASIDE_GROUP_KEY);
   // A month shows what Budget shows for it (one-month amounts and leftover carried in); longer periods scale the
   // monthly budgets (a year shows twelve months of budget).
   const shownMonth = monthKey(referenceDate);
@@ -102,6 +106,7 @@ export default function LiquiditaAnalisiPage() {
             label: GROUP_DISPLAY[key].label,
             color: GROUP_DISPLAY[key].colorVar,
             amount: items.reduce((sum, c) => sum + c.amount, 0),
+            setAside: key === SET_ASIDE_GROUP_KEY,
             categories: items.map((c) => ({ id: c.categoryId, name: c.name, color: c.color, icon: c.icon, amount: c.amount, budget: budgetById.get(c.categoryId) })),
           };
         })
@@ -130,14 +135,14 @@ export default function LiquiditaAnalisiPage() {
       scope: target.kind === "income" && target.categoryId !== undefined ? "source" : target.kind,
     });
   };
-  const savings = computeAccumulatedSavings(scoped, getTrendRange(period, referenceDate));
+  const savings = computeAccumulatedSavings(spending, getTrendRange(period, referenceDate));
   const saved = savings.length > 0 ? savings[savings.length - 1].cumulative : 0;
 
   const delta = spent - spentBefore;
   const money = (n: number) => formatCurrency(n, currency, { maximumFractionDigits: 0 });
   const sentence = buildAnalysisSentence({ language, currency, spent, spentBefore, isCurrentMonth, heaviest: heaviest ?? null });
 
-  if (isError) return <LoadError message={tr("Impossibile caricare i dati dell'analisi.")} onRetry={() => refetch()} />;
+  if (isError || categoriesQuery.isError) return <LoadError message={tr("Impossibile caricare i dati dell'analisi.")} onRetry={() => { refetch(); categoriesQuery.refetch(); }} />;
   return (
     <div className="flex flex-col gap-8" aria-busy={isLoading}>
       <PeriodStepper period={period} onPeriodChange={setPeriod} referenceDate={referenceDate} onReferenceDateChange={setReferenceDate} latest={today} />
@@ -151,6 +156,7 @@ export default function LiquiditaAnalisiPage() {
             {money(Math.abs(delta))}{" "}<span className="font-sans font-normal text-text-2">{tr("rispetto al periodo prima")}</span>
           </p>
         )}
+        {setAside > 0 && <p className="mt-3 text-sm text-text-2">{tr("In più hai messo da parte {0}: non conta tra le spese.", { 0: money(setAside) })}</p>}
         <div className="-mx-4 mt-2 sm:-mx-6">
           <TrendChart
             points={curve.map((p) => ({ label: p.date, value: p.value }))}
@@ -214,7 +220,7 @@ export default function LiquiditaAnalisiPage() {
           <section aria-label={tr("Risparmio accumulato")}>
             <SectionTitle icon={PiggyBankIcon} title={tr("Risparmio accumulato")} color="var(--swatch-blue)" />
             <SoftRow
-              title={saved >= 0 ? tr("Messo da parte") : tr("In meno")}
+              title={saved >= 0 ? tr("Risparmio") : tr("In meno")}
               hint={tr("Entrate meno spese, mese per mese, nei mesi guardati")}
               end={<span className="font-heading font-semibold tabular-nums" style={{ color: saved >= 0 ? "var(--pos)" : "var(--neg)" }}>{saved >= 0 ? "+" : "−"}{money(Math.abs(saved))}</span>}
             />

@@ -3,14 +3,13 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { monthKey } from "@/lib/calc/budget-plan";
 import { startOfDay } from "@/lib/calc/expenses";
+import { SET_ASIDE_GROUP_KEY } from "@/lib/categories/groups";
 import type { AuthUser } from "@/lib/db/schema/auth";
 import { requestLogger } from "@/lib/observability";
 import { loadBudgetMonth, loadInvestmentsView, loadLiquidityAnalysis, loadOverviewView, loadUserAccounts } from "@/lib/views/server";
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, openWorldHint: false } as const;
 const monthInput = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional().describe("Month as YYYY-MM. Default: the current month.");
-/** Group of the savings, investment and pension categories («Te futuro»). */
-const SET_ASIDE_GROUP = "futuro";
 
 const round = (value: number) => Math.round(value * 100) / 100;
 
@@ -64,20 +63,19 @@ export function createFinanceMcpServer(user: AuthUser, now: Date = new Date()): 
 
   server.registerTool(
     "get_month_spending",
-    { title: "Spending of a month", description: "Spending of a month by category. Money moved to savings, investments or a pension is reported as setAside and is NOT part of spent; the BuddyBudget app shows the two added together (totalOutflow).", inputSchema: z.object({ month: monthInput }), annotations: READ_ONLY },
+    { title: "Spending of a month", description: "Spending of a month by category. Money moved to savings, investments or a pension is reported as setAside and is NOT part of spent; totalOutflow is the two added together.", inputSchema: z.object({ month: monthInput }), annotations: READ_ONLY },
     ({ month }) => answer("get_month_spending", async () => {
       const resolved = resolveMonth(month, today);
       if (typeof resolved === "string") return resolved;
       const view = await loadLiquidityAnalysis(user, { today, period: "mese", referenceDate: resolved.reference, accountId: null });
-      const setAside = view.groups.find((group) => group.key === SET_ASIDE_GROUP)?.amount ?? 0;
       return {
         currency: view.currency,
         month: resolved.month,
         monthInProgress: view.isCurrentMonth,
-        spent: round(view.spent - setAside),
-        setAside: round(setAside),
-        totalOutflow: round(view.spent),
-        groups: view.groups.map((group) => ({ label: group.label, amount: group.amount, isSetAside: group.key === SET_ASIDE_GROUP, categories: group.categories.map(({ name, amount }) => ({ name, amount })) })),
+        spent: round(view.spent),
+        setAside: round(view.setAside),
+        totalOutflow: round(view.spent + view.setAside),
+        groups: view.groups.map((group) => ({ label: group.label, amount: group.amount, isSetAside: group.key === SET_ASIDE_GROUP_KEY, categories: group.categories.map(({ name, amount }) => ({ name, amount })) })),
         income: view.incomeSources.map(({ name, amount }) => ({ name, amount })),
       };
     }),

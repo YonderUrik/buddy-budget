@@ -5877,5 +5877,8 @@
   "Nessuna app collegata.": "Keine verbundenen Apps.",
   "Collegata il {0}": "Verbunden am {0}",
   "App non trovata": "App nicht gefunden",
-  "Apri BuddyBudget per completare o riattivare il tuo account.": "Öffne BuddyBudget, um dein Konto zu vervollständigen oder zu reaktivieren."
+  "Apri BuddyBudget per completare o riattivare il tuo account.": "Öffne BuddyBudget, um dein Konto zu vervollständigen oder zu reaktivieren.",
+  "In più hai messo da parte {0}: non conta tra le spese.": "Außerdem hast du {0} zurückgelegt: Das zählt nicht als Ausgabe.",
+  "Sono entrati {0}: {1} sono andati in spese, {2} li hai messi da parte e {3} sono rimasti.": "{0} kamen herein: {1} gingen in Ausgaben, {2} hast du zurückgelegt und {3} blieben übrig.",
+  "Sono entrati {0}: ne hai spesi {1} e messi da parte {2}. {3} sono arrivati dai risparmi.": "{0} kamen herein: Du hast {1} ausgegeben und {2} zurückgelegt. {3} kamen aus deinen Ersparnissen."
 }

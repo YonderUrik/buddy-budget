@@ -17,6 +17,7 @@ import {
 } from "@/lib/calc/net-worth";
 import type { Account } from "@/lib/db/schema/accounts";
 import type { Budget } from "@/lib/db/schema/budgets";
+import type { Category } from "@/lib/db/schema/categories";
 import type { Transaction } from "@/lib/db/schema/transactions";
 import type { DebtsViewData } from "@/lib/debts/view";
 import { computeValueBreakdown } from "@/lib/investments/insights";
@@ -45,6 +46,8 @@ export interface OverviewInputs {
   /** Transactions from MONTH_PACE_LOOKBACK months before this month to its end (as the web fetches them). */
   monthTransactions: Transaction[];
   budgets: Budget[];
+  /** The user's categories: they tell spending from money set aside. */
+  categories: Category[];
   /** Totals of Liquidità · Budget for this month (carried leftover and single-month amounts); absent = standing amounts. */
   budgetTotals?: { available: number; spent: number } | null;
   /** `GET /api/investments/overview?period=1mese` payload, as the browser receives it (JSON); null on error. */
@@ -84,7 +87,7 @@ export function buildOverviewView(input: OverviewInputs): OverviewView {
   const series = input.includePension ? fullSeries : excludeClassFromSeries(fullSeries, "previdenza");
   const change = computeNetWorthChange(series);
   const composition = buildCompositionItems(input.accounts, investments, debts, pension ? { ...pension, excluded: !input.includePension } : null, language, marginLoansFromBrokerCash(input.investments?.brokerCash));
-  const basePace = computeMonthPace(input.monthTransactions, input.budgets, today);
+  const basePace = computeMonthPace(input.monthTransactions, input.budgets, today, input.categories);
   const pace = input.budgetTotals ? { ...basePace, budgetTotal: input.budgetTotals.available, budgetSpent: input.budgetTotals.spent } : basePace;
   const monthLabel = new Intl.DateTimeFormat(locale, { month: "long" }).format(today);
   const dues = debtsData?.nextDue ?? [];

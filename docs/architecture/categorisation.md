@@ -78,11 +78,13 @@ The four spending groups replace fixed and variable expenses ([`lib/categories/g
 |---|---|---|---|
 | `dovuta` | Dovute (Needs) | necessary to live | expense |
 | `voluta` | Volute (Wants) | improves life, could be skipped | expense |
-| `futuro` | Te futuro (Future you) | saving and investing as a priority | expense |
+| `futuro` | Te futuro (Future you) | saving and investing as a priority | set aside: an outflow, not spending |
 | `saltuaria` | Saltuarie (Occasional) | necessary but not monthly | expense |
 | `entrata` | Entrata | income | income |
 | `trasferimento` | Trasferimenti tra conti | moves between the user's own accounts | excluded in full |
 | fallback | Da categorizzare | not decided yet | bucket `daCategorizzare` |
+
+**Money set aside is not spending.** An outflow in a «Te futuro» category is still the user's money. [`lib/calc/set-aside.ts`](../../lib/calc/set-aside.ts) `withoutSetAside` drops it before every «speso» figure (today, week, month, the usual, the curve, the period before, the heaviest item: Panoramica, Liquidità, Analisi, widgets, summary email, «Cerca» without a category, MCP) and `computeSetAside` gives its total, shown as «Messo da parte». Budgets are unchanged: a «Te futuro» category can have one and its outflows count in it. Example: 150 € of groceries and 500 € to the emergency fund in October: speso 150 €, messo da parte 500 €.
 
 New users get `DEFAULT_CATEGORIES` from [`defaults.ts`](../../lib/categories/defaults.ts): 24 categories plus the fallback (7 Dovute, 7 Volute, 2 Te futuro, 3 Saltuarie, 1 transfer, 4 income), each with a short description that is also sent to the AI. Five optional ones (`OPTIONAL_DEFAULT_CATEGORIES`) are off in the onboarding step. `LEGACY_CATEGORY_NAMES` maps old default names so a reset renames instead of deleting.
 

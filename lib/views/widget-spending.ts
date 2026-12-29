@@ -7,6 +7,7 @@
 import { buildBudgetMonth, monthKey } from "@/lib/calc/budget-plan";
 import { computeSummary, getPeriodRange, startOfDay } from "@/lib/calc/expenses";
 import { computeMonthPace } from "@/lib/calc/month-pace";
+import { withoutSetAside } from "@/lib/calc/set-aside";
 import { toDateKey } from "@/lib/calc/net-worth";
 import type { Budget, BudgetMonth } from "@/lib/db/schema/budgets";
 import type { Category } from "@/lib/db/schema/categories";
@@ -47,9 +48,10 @@ export function buildWidgetSpending(input: WidgetSpendingInputs): WidgetSpending
   const today = startOfDay(input.today);
   const locale = LANGUAGE_LOCALES[input.language];
   const weekFrom = getPeriodRange("settimana", today).from;
-  const spentIn = (from: Date) => round2(computeSummary(input.transactions, { from, to: today }).speseEffettive);
+  const spending = withoutSetAside(input.transactions, input.categories);
+  const spentIn = (from: Date) => round2(computeSummary(spending, { from, to: today }).speseEffettive);
 
-  const pace = computeMonthPace(input.transactions, input.budgets, today);
+  const pace = computeMonthPace(input.transactions, input.budgets, today, input.categories);
   const { gap, tone } = paceGap(pace.spentSoFar, pace.typicalSoFar);
 
   return {

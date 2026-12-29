@@ -78,6 +78,13 @@ describe("buildDigest", () => {
     expect(data.budget).toEqual({ total: 2, over: 1, savedUp: 0 });
   });
 
+  it("money set aside is neither spending nor the heaviest item", () => {
+    const withFund = [...categories, makeCategory({ id: "cat-fund", type: "futuro" })];
+    const data = buildDigest({ transactions: [...transactions, makeTransaction({ amount: "-900.00", date: "2026-09-10", categoryId: "cat-fund" })], categories: withFund, budgets: [], frequency: "mensile", now: NOW });
+    expect(data.spent).toBe(260);
+    expect(data.topCategories[0]?.name).toBe("Spesa alimentare");
+  });
+
   it("senza movimenti nel periodo non ce n'è da raccontare", () => {
     expect(buildDigest({ transactions: [], categories, budgets: [], frequency: "mensile", now: NOW }).movements).toBe(0);
   });

@@ -9,7 +9,7 @@
  * `netto` (income minus spending); the card puts the sign back.
  */
 
-import { EXPENSE_GROUP_KEYS, type CategoryType } from "@/lib/categories/groups";
+import { EXPENSE_GROUP_KEYS, SET_ASIDE_GROUP_KEY, type CategoryType } from "@/lib/categories/groups";
 import { TIME_GROUP_BY, type AnalysisGroupBy, type AnalysisQuery } from "@/lib/commands/analysis";
 import { foldText } from "./normalize";
 
@@ -146,6 +146,8 @@ function matches(row: AnalysisRow, query: AnalysisQuery, filters: ResolvedFilter
   const category = context.categories.get(row.categoryId);
   // Transfers between one's own accounts are excluded in full by «Dividi»; a leftover share still is not spending.
   if (category?.type === "trasferimento") return false;
+  // Money set aside is not spending, unless the question asks for it by category, group or words.
+  if (query.direction !== "entrate" && row.amount < 0 && category?.type === SET_ASIDE_GROUP_KEY && !category.isFallback && filters.categoryId === null && filters.group === null && filters.text === "") return false;
   if (filters.categoryId !== null && row.categoryId !== filters.categoryId) return false;
   if (filters.group !== null && category?.type !== filters.group) return false;
   if (filters.accountId !== null && row.accountId !== filters.accountId) return false;

@@ -23,6 +23,7 @@ import { BROKER_CASH_ACCOUNT_TYPE, buildAccountBalanceSeries, buildStatementBala
 import { buildVoiceLines } from "@/lib/overview/voice";
 import { useAccountsQuery, useStatementCashQuery } from "@/lib/queries/accounts";
 import { useBudgetsQuery } from "@/lib/queries/budgets";
+import { useCategoriesQuery } from "@/lib/queries/categories";
 import { useBankConnectionsStatusQuery } from "@/lib/queries/gocardless";
 import { useNetWorthSnapshotsQuery } from "@/lib/queries/net-worth";
 import { useChartRefreshState } from "@/lib/queries/chart-refresh";
@@ -94,10 +95,12 @@ export function LiquidityOverview() {
     return { points: series.map((p) => ({ label: p.date, value: p.value })), delta: series.length > 1 ? computeNetWorthChange(series).delta : null };
   }, [selected, statementHistory, transactions, snapshotsQuery.data, total, period, today]);
 
-  const pace = React.useMemo(() => computeMonthPace(transactions, budgets, today), [transactions, budgets, today]);
+  // Without the categories the money set aside («Te futuro») would pass for spending: the line waits for them.
+  const categories = useCategoriesQuery().data;
+  const pace = React.useMemo(() => computeMonthPace(categories ? transactions : [], budgets, today, categories ?? []), [transactions, budgets, today, categories]);
   const lines = buildVoiceLines({ language, pace, monthLabel: MONTH_NAME.format(today), currency, nextDue: null, today });
   const toFix = attention?.uncategorizedCount ?? 0;
-  const voiceLoading = accountsQuery.isPending || transactionsQuery.isPending || budgetsQuery.isPending;
+  const voiceLoading = accountsQuery.isPending || transactionsQuery.isPending || budgetsQuery.isPending || !categories;
 
   return (
     <div className="flex flex-col gap-6">

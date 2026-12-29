@@ -10,7 +10,7 @@ import { loadTransactionRows } from "@/lib/liquidity/transactions-list.server";
 import { loadNetWorthSnapshotRows } from "@/lib/net-worth/snapshot-rows";
 import { requestLogger } from "@/lib/observability";
 import { loadUserPension } from "@/lib/pension/data";
-import { loadBankConnectionStatuses, loadUserAccounts, loadUserBudgets } from "./data.server";
+import { loadBankConnectionStatuses, loadUserAccounts, loadUserBudgets, loadUserCategories } from "./data.server";
 import { loadBudgetMonth } from "./budget-month.server";
 import { monthKey } from "@/lib/calc/budget-plan";
 import { buildOverviewView, OVERVIEW_INVESTMENTS_PERIOD } from "./overview";
@@ -43,11 +43,12 @@ export async function loadOverviewView(user: OverviewUser, options: { today: Dat
       return null;
     });
 
-  const [accounts, snapshots, monthTransactions, budgets, investments, debts, pension, connections] = await Promise.all([
+  const [accounts, snapshots, monthTransactions, budgets, categories, investments, debts, pension, connections] = await Promise.all([
     loadUserAccounts(user.id),
     loadNetWorthSnapshotRows(user.id, NET_WORTH_FETCH_FROM, toDateKey(today), { compact: true }),
     loadTransactionRows(user.id, { from: toDateKey(monthFrom), to: toDateKey(endOfMonth(today)), direction: "tutte" }),
     loadUserBudgets(user.id),
+    loadUserCategories(user.id, profile),
     // The browser computes on the JSON of /api/investments/overview: the same round trip keeps the engine's input identical.
     optional("investments", loadInvestmentData(user.id, pricesFrom).then((data) => JSON.parse(JSON.stringify(data)) as typeof data)),
     optional("debts", loadUserDebts(user.id).then(({ debts: rows, events }) => buildDebtsView(rows, events, toDateKey(today)))),
@@ -68,6 +69,7 @@ export async function loadOverviewView(user: OverviewUser, options: { today: Dat
     snapshots,
     monthTransactions,
     budgets,
+    categories,
     budgetTotals: budgetMonth && budgetMonth.categories.length > 0 ? { available: budgetMonth.total.available, spent: budgetMonth.total.spent } : null,
     investments,
     debts,

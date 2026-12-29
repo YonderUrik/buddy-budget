@@ -61,6 +61,14 @@ describe("buildWidgetSpending", () => {
     expect(view.generatedAt).toBe("2026-10-14T10:30:00.000Z");
   });
 
+  it("leaves money moved to savings and investments out of every figure, the usual included", () => {
+    const fund = categories.find((c) => c.type === "futuro")!;
+    const view = build({ transactions: [tx("2026-10-14", -20), tx("2026-10-14", -900, fund.id), tx("2026-09-03", -900, fund.id), ...history] });
+    expect(view.today.spent).toBe(20);
+    expect(view.week.spent).toBe(20);
+    expect(view.month).toMatchObject({ spent: 20, typicalSoFar: 100 });
+  });
+
   it("starts the week on Monday, also across the month boundary and on Sundays", () => {
     const transactions = [tx("2026-09-28", -10), tx("2026-09-30", -5), tx("2026-10-01", -1)];
     const thursday = build({ today: new Date(2026, 9, 1), transactions });

@@ -19,6 +19,7 @@ import {
 } from "@/components/domain/liquidity";
 import { authClient } from "@/lib/auth/client";
 import { computeMonthPace } from "@/lib/calc/month-pace";
+import { computeSetAside, withoutSetAside } from "@/lib/calc/set-aside";
 import {
   computeGroupTotals,
   computeIncomeSummary,
@@ -104,10 +105,11 @@ export default function LiquiditaPage() {
   };
 
   const month = { from: startOfMonth(today), to: endOfMonth(today) };
-  const scoped = React.useMemo(() => filterTransactions(recent.data ?? [], { categoryId: null, searchText: "", accountId }), [recent.data, accountId]);
-  const spent = computeSummary(scoped, month).speseEffettive;
+  const scoped = React.useMemo(() => filterTransactions(categoriesQuery.data ? (recent.data ?? []) : [], { categoryId: null, searchText: "", accountId }), [recent.data, categoriesQuery.data, accountId]);
+  const spent = computeSummary(withoutSetAside(scoped, categories), month).speseEffettive;
+  const setAside = computeSetAside(scoped, categories, month);
   const income = computeIncomeSummary(scoped, month).entrateEffettive;
-  const pace = React.useMemo(() => computeMonthPace(scoped, budgets, today), [scoped, budgets, today]);
+  const pace = React.useMemo(() => computeMonthPace(scoped, budgets, today, categories), [scoped, budgets, today, categories]);
   const groups = computeGroupTotals(scoped, categories, "mese", today, today);
 
   return (
@@ -164,6 +166,7 @@ export default function LiquiditaPage() {
         <MonthAside
           income={income}
           spent={spent}
+          setAside={setAside}
           typicalSoFar={pace.typicalSoFar}
           toFix={toFix}
           groups={groups}

@@ -13,6 +13,8 @@ import {
   shiftReferenceDate,
   type ExpensePeriod,
 } from "@/lib/calc/expenses";
+import { withoutSetAside } from "@/lib/calc/set-aside";
+import { SET_ASIDE_GROUP_KEY } from "@/lib/categories/groups";
 import { DIGEST_MONTHLY_MAX_DAY, DIGEST_WEEKLY_WEEKDAYS, type DigestFrequency } from "./constants";
 import { romeDate, romeReferenceDate } from "./dates";
 import type { InvestmentDigest } from "./investments-digest";
@@ -103,12 +105,13 @@ export function buildDigest({ transactions, categories, budgets, months = [], fr
   const period = digestPeriod(frequency, now);
   const range = getPeriodRange(period.period, period.referenceDate);
   const previousRange = getPreviousPeriodRange(period.period, period.referenceDate);
-  const spent = computeSummary(transactions, range).speseEffettive;
+  const spending = withoutSetAside(transactions, categories);
+  const spent = computeSummary(spending, range).speseEffettive;
   const income = computeIncomeSummary(transactions, range).entrateEffettive;
-  const previousSpent = computeSummary(transactions, previousRange).speseEffettive;
+  const previousSpent = computeSummary(spending, previousRange).speseEffettive;
   const breakdown = computeCategoryBreakdown(transactions, categories, period.period, period.referenceDate, range.to);
   const topCategories = breakdown
-    .filter((c) => c.amount > 0)
+    .filter((c) => c.amount > 0 && c.group !== SET_ASIDE_GROUP_KEY)
     .sort((a, b) => b.amount - a.amount)
     .slice(0, TOP_CATEGORIES)
     .map((c) => ({ name: c.name, amount: c.amount }));

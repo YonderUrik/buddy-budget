@@ -24,6 +24,7 @@ const categories: Category[] = defaultCategoryRows("u").map((row, i) => ({ ...ro
 const byKey = (key: string) => categories.find((c) => c.defaultKey === key)!;
 const groceries = byKey("spesa");
 const fallback = categories.find((c) => c.isFallback)!;
+const fund = categories.find((c) => c.type === "futuro")!;
 const salary = categories.find((c) => c.type === "entrata")!;
 
 const account = (n: number, extra: Partial<Account>): Account =>
@@ -51,14 +52,14 @@ describe("buildOverviewView", () => {
   const input = {
     today: TODAY, period: "3mesi" as const, includePension: true, currency: "EUR", language: "en" as const, accounts,
     snapshots: [{ date: "2026-09-01", assetClass: "liquidita", amount: "2500.00", source: "manuale" }],
-    monthTransactions: transactions, budgets, investments: null, debts, pensionFunds: [], connections,
+    monthTransactions: transactions, budgets, categories, investments: null, debts, pensionFunds: [], connections,
   };
 
   it("matches the contract and uses the web's calculations", () => {
     const view = overviewViewSchema.parse(buildOverviewView(input));
     expect(view.todayByClass).toEqual({ liquidita: 2800, debiti: -5000 });
     expect(view.series.at(-1)).toMatchObject({ date: "2026-10-18", value: -2200, isEstimated: false });
-    expect(view.monthPace).toEqual(computeMonthPace(transactions, budgets, TODAY));
+    expect(view.monthPace).toEqual(computeMonthPace(transactions, budgets, TODAY, categories));
     expect(view.composition.map((c) => [c.key, c.label, c.detail])).toEqual([["liquidita", "Cash", "2 accounts"], ["debiti", "Debts", "1 debt"]]);
     expect(view.debts).toMatchObject({ total: 5000, count: 1, debtFreeDate: "2028-10-01" });
     expect(view.voice.map((line) => line.key)).toEqual(["pace", "due"]);
@@ -81,6 +82,12 @@ describe("buildLiquidityMonth", () => {
     expect(month.budget).toEqual({ total: 200, spent: 150, remaining: 50 });
     expect(month.budgets).toEqual([expect.objectContaining({ categoryId: groceries.id, budget: 200, spent: 150, remaining: 50, progress: 0.75 })]);
     expect(month.pace.typicalSoFar).toBe(90);
+  });
+
+  it("reports money set aside apart from the spending", () => {
+    const month = liquidityMonthSchema.parse(buildLiquidityMonth({ ...input, transactions: [...transactions, tx("2026-10-03", -500, fund.id), tx("2026-09-03", -700, fund.id)] }));
+    expect(month).toMatchObject({ spent: 165, setAside: 500, pace: { spentSoFar: 165, setAsideSoFar: 500, typicalSoFar: 90 } });
+    expect(month.groups.find((g) => g.key === "futuro")?.amount).toBe(500);
   });
 
   it("scopes the figures to one account, the sentence stays on all accounts", () => {
@@ -114,7 +121,7 @@ describe("buildLiquidityAnalysis", () => {
     expect(view).toMatchObject({ range: { from: "2026-10-01", to: "2026-10-31" }, previousRange: { from: "2026-09-01", to: "2026-09-30" }, isCurrentMonth: true, spent: 165, spentBefore: 100, delta: 65, hasBudgets: true });
     expect(view.curve).toHaveLength(18);
     expect(view.curve.at(-1)).toEqual({ date: "2026-10-18", value: 165 });
-    expect(view.typical).toEqual(computeMonthPace(transactions, budgets, TODAY).typical);
+    expect(view.typical).toEqual(computeMonthPace(transactions, budgets, TODAY, categories).typical);
     expect(view.groups.map((g) => [g.key, g.label, g.amount])).toEqual([["dovuta", "Dovute", 150], ["daCategorizzare", "Da categorizzare", 15]]);
     expect(view.groups[0]?.categories).toEqual([expect.objectContaining({ id: groceries.id, amount: 150, budget: 200 })]);
     expect(view.incomeSources).toEqual([expect.objectContaining({ categoryId: salary.id, amount: 2000, quotaPct: 100 })]);
@@ -128,6 +135,13 @@ describe("buildLiquidityAnalysis", () => {
     expect(view).toMatchObject({ isCurrentMonth: false, typical: null, range: { from: "2026-07-01", to: "2026-09-30" }, spent: 180 });
     expect(view.groups[0]?.categories[0]?.budget).toBe(600);
     expect(view.sentence.startsWith("You spent")).toBe(true);
+  });
+
+  it("money set aside is not spending, nor the heaviest item, but stays among the groups", () => {
+    const base = buildLiquidityAnalysis(input);
+    const view = liquidityAnalysisSchema.parse(buildLiquidityAnalysis({ ...input, transactions: [...transactions, tx("2026-10-03", -500, fund.id), tx("2026-09-03", -700, fund.id)] }));
+    expect(view).toMatchObject({ spent: 165, spentBefore: 100, setAside: 500, saved: base.saved, curve: base.curve, typical: base.typical, sentence: base.sentence });
+    expect(view.groups.find((g) => g.key === "futuro")?.amount).toBe(500);
   });
 
   it("an account scope keeps only its movements", () => {

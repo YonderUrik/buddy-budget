@@ -6,6 +6,7 @@
  */
 
 import * as React from "react";
+import { SET_ASIDE_GROUP_KEY } from "@/lib/categories/groups";
 import { useLocalization } from "@/lib/localization/provider";
 import type { FlowGroup, FlowSource, MoneyFlowLabels } from "@/lib/liquidity/money-flow";
 import type { FlowMovementTarget } from "@/lib/liquidity/flow-movements";
@@ -31,7 +32,8 @@ export function MoneyFlowView({ sources, groups, formatValue, onPickMovements }:
   const labels = React.useMemo<MoneyFlowLabels>(
     () => ({
       income: tr("Entrate"),
-      saved: tr("Messo da parte"),
+      // What is left after every group: the money set aside has its own group, «Te futuro».
+      saved: tr("Avanzo"),
       fromSavings: tr("Presi dai risparmi"),
       // German nouns keep their capital letter.
       other: (group) => tr("Altre {0}", { 0: language === "de" ? group : group.toLowerCase() }),
@@ -39,10 +41,16 @@ export function MoneyFlowView({ sources, groups, formatValue, onPickMovements }:
     [tr, language]
   );
   const income = sources.reduce((sum, s) => sum + s.amount, 0);
-  const spent = groups.reduce((sum, g) => sum + g.amount, 0);
-  const saved = income - spent;
+  const spent = groups.reduce((sum, g) => (g.key === SET_ASIDE_GROUP_KEY ? sum : sum + g.amount), 0);
+  const setAside = groups.find((g) => g.key === SET_ASIDE_GROUP_KEY)?.amount ?? 0;
+  // The same remainder as the picture: positive «Avanzo», negative «Presi dai risparmi».
+  const saved = income - spent - setAside;
   const sentence =
-    saved >= 0
+    setAside > 0
+      ? saved >= 0
+        ? tr("Sono entrati {0}: {1} sono andati in spese, {2} li hai messi da parte e {3} sono rimasti.", { 0: formatValue(income), 1: formatValue(spent), 2: formatValue(setAside), 3: formatValue(saved) })
+        : tr("Sono entrati {0}: ne hai spesi {1} e messi da parte {2}. {3} sono arrivati dai risparmi.", { 0: formatValue(income), 1: formatValue(spent), 2: formatValue(setAside), 3: formatValue(-saved) })
+      : saved >= 0
       ? tr("Sono entrati {0}: {1} sono andati in spese e {2} sono rimasti da parte.", { 0: formatValue(income), 1: formatValue(spent), 2: formatValue(saved) })
       : tr("Sono entrati {0} e ne hai spesi {1}: {2} sono arrivati dai risparmi.", { 0: formatValue(income), 1: formatValue(spent), 2: formatValue(-saved) });
   const Picture = width >= MONEY_FLOW_WIDE_MIN ? FlowRiver : FlowSteps;

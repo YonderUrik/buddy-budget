@@ -19,6 +19,8 @@ export const voiceLineSchema = z.object({
 /** `computeMonthPace` (lib/calc/month-pace.ts). */
 export const monthPaceSchema = z.object({
   spentSoFar: z.number(),
+  /** Money moved to savings and investments, not part of `spentSoFar`. */
+  setAsideSoFar: z.number(),
   typicalSoFar: z.number().nullable(),
   income: z.number(),
   budgetTotal: z.number().nullable(),
@@ -88,7 +90,10 @@ export const liquidityMonthSchema = z.object({
   accountId: z.string().nullable(),
   /** Total balance and number of accounts («Hai X su N conti»), all accounts. */
   accounts: z.object({ total: z.number(), count: z.number().int() }),
+  /** Spending of the month, without the money set aside («Te futuro»). */
   spent: z.number(),
+  /** Money moved to savings and investments this month. */
+  setAside: z.number(),
   income: z.number(),
   pace: monthPaceSchema,
   /** Spending per group this month, in display order, with the localized label. */
@@ -129,8 +134,10 @@ export const liquidityAnalysisSchema = z.object({
   previousRange: z.object({ from: isoDate, to: isoDate }),
   /** The period is the current month: the curve has a typical line and the sentence says «Finora». */
   isCurrentMonth: z.boolean(),
+  /** Spending of the period, without the money set aside (the «futuro» entry of `groups`). */
   spent: z.number(),
   spentBefore: z.number(),
+  setAside: z.number(),
   /** spent − spentBefore (shown only when spentBefore > 0). */
   delta: z.number(),
   /** Cumulative effective spend, one point per day from range.from to min(range.to, today). */
@@ -149,9 +156,9 @@ export const liquidityAnalysisSchema = z.object({
   /** At least one category has a monthly budget («Modifica i budget» vs «Imposta un budget»). */
   hasBudgets: z.boolean(),
   incomeSources: z.array(z.object({ categoryId: z.string(), name: z.string(), color: z.string(), icon: z.string(), amount: z.number(), quotaPct: z.number().nullable() })),
-  /** Cumulative income − spend per month over the trend window (6 months, 12 for `anno`), `month` = YYYY-MM. */
+  /** Cumulative income − spend (money set aside is not spend) per month over the trend window (6 months, 12 for `anno`), `month` = YYYY-MM. */
   savings: z.array(z.object({ month: z.string().regex(/^\d{4}-\d{2}$/), cumulative: z.number() })),
-  /** Last cumulative value («Messo da parte» when ≥ 0, «In meno» otherwise). */
+  /** Last cumulative value («Risparmio» when ≥ 0, «In meno» otherwise). */
   saved: z.number(),
   sentence: z.string(),
 });

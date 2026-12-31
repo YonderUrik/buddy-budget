@@ -32,6 +32,8 @@ import type { AnalysisGroupBy, AnalysisMeasure } from "@/lib/commands/analysis";
 type DataQuestionKind = DataQuestion["kind"];
 
 export interface ProductEvents {
+  /** An AI application connected through MCP, with the access the user chose. */
+  connected_app_allowed: { access: "read" | "write" };
   trade_republic_login_started: undefined;
   trade_republic_connected: undefined;
   /** Interactive Brokers connected through the Flex Web Service (token + query id); `reconnected` replaced a token. */

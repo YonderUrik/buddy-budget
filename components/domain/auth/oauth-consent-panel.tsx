@@ -1,11 +1,13 @@
 "use client";
 
-/** Asks whether an AI application may read the user's data, showing who is asking and where the answer goes. */
+/** Asks whether an AI application may read, and if it asks for it also change, the user's data, showing who is asking and where the answer goes. */
 
 import * as React from "react";
 import { Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { track } from "@/lib/analytics";
 import { useLocalization } from "@/lib/localization/provider";
+import { MCP_WRITE_SCOPE } from "@/lib/mcp/scopes";
 import { AUTH_TITLE } from "./auth-styles";
 
 export interface OAuthConsentPanelProps {
@@ -15,26 +17,38 @@ export interface OAuthConsentPanelProps {
   returnHost: string;
   /** Account whose data would be read. */
   email: string;
+  /** Permissions the application asks for; changing data can be refused on its own. */
+  scopes?: string[];
   /** Public demo account: it cannot connect applications. */
   demo?: boolean;
 }
 
-export function OAuthConsentPanel({ appName, returnHost, email, demo = false }: OAuthConsentPanelProps) {
+/** What the user answers: everything asked for, reading only, or nothing. */
+type Answer = "write" | "read" | "deny";
+
+export function OAuthConsentPanel({ appName, returnHost, email, scopes = [], demo = false }: OAuthConsentPanelProps) {
   const { t: tr } = useLocalization();
-  const [pending, setPending] = React.useState<"allow" | "deny" | null>(null);
+  const [pending, setPending] = React.useState<Answer | null>(null);
+  const asksToWrite = scopes.includes(MCP_WRITE_SCOPE);
   const [failed, setFailed] = React.useState(false);
 
-  async function answer(accept: boolean) {
-    setPending(accept ? "allow" : "deny");
+  async function answer(choice: Answer) {
+    setPending(choice);
     setFailed(false);
     try {
       const response = await fetch("/api/auth/oauth2/consent", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ accept, oauth_query: window.location.search.slice(1) }),
+        body: JSON.stringify({
+          accept: choice !== "deny",
+          // Naming fewer permissions than asked narrows the consent and the token.
+          ...(choice === "read" && asksToWrite ? { scope: scopes.filter((scope) => scope !== MCP_WRITE_SCOPE).join(" ") } : {}),
+          oauth_query: window.location.search.slice(1),
+        }),
       });
       const body = (await response.json().catch(() => null)) as { url?: string } | null;
       if (response.ok && body?.url) {
+        if (choice !== "deny") track("connected_app_allowed", { access: choice });
         window.location.assign(body.url);
         return;
       }
@@ -57,14 +71,19 @@ export function OAuthConsentPanel({ appName, returnHost, email, demo = false }: 
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-2">
-        <h1 className={AUTH_TITLE}>{tr("{0} vuole leggere i tuoi dati", { 0: appName })}</h1>
+        <h1 className={AUTH_TITLE}>{asksToWrite ? tr("{0} vuole leggere e modificare i tuoi dati", { 0: appName }) : tr("{0} vuole leggere i tuoi dati", { 0: appName })}</h1>
         <p className="break-words text-text-2">{tr("Account: {0}. Dopo la risposta torni a {1}.", { 0: email, 1: returnHost })}</p>
       </div>
 
       <ul className="flex flex-col gap-3 text-sm">
         {[
-          tr("Può leggere patrimonio, conti, spese, budget e investimenti."),
-          tr("Non può modificare, spostare o cancellare niente."),
+          tr("Può leggere conti, movimenti, budget, abbonamenti, debiti, obiettivi, pensione e investimenti."),
+          ...(asksToWrite
+            ? [
+                tr("Se consenti le modifiche, può anche aggiungere, cambiare ed eliminare questi dati e le tue preferenze."),
+                tr("Non può muovere soldi, collegare banche o broker, cambiare i tuoi accessi o eliminare il tuo account."),
+              ]
+            : [tr("Non può modificare, spostare o cancellare niente.")]),
           tr("Puoi scollegarla quando vuoi da Impostazioni."),
         ].map((line) => (
           <li key={line} className="flex gap-2">
@@ -81,11 +100,17 @@ export function OAuthConsentPanel({ appName, returnHost, email, demo = false }: 
       )}
 
       <div className="flex flex-col gap-3">
-        <Button type="button" className="h-11 w-full rounded-full text-base" disabled={pending !== null} onClick={() => void answer(true)}>
-          {pending === "allow" && <Loader2 className="size-5 animate-spin" aria-hidden="true" />}
-          {tr("Consenti la lettura")}
+        {asksToWrite && (
+          <Button type="button" className="h-11 w-full rounded-full text-base" disabled={pending !== null} onClick={() => void answer("write")}>
+            {pending === "write" && <Loader2 className="size-5 animate-spin" aria-hidden="true" />}
+            {tr("Consenti lettura e modifiche")}
+          </Button>
+        )}
+        <Button type="button" variant={asksToWrite ? "outline" : "default"} className="h-11 w-full rounded-full text-base" disabled={pending !== null} onClick={() => void answer("read")}>
+          {pending === "read" && <Loader2 className="size-5 animate-spin" aria-hidden="true" />}
+          {asksToWrite ? tr("Consenti solo la lettura") : tr("Consenti la lettura")}
         </Button>
-        <Button type="button" variant="outline" className="h-11 w-full rounded-full" disabled={pending !== null} onClick={() => void answer(false)}>
+        <Button type="button" variant="outline" className="h-11 w-full rounded-full" disabled={pending !== null} onClick={() => void answer("deny")}>
           {pending === "deny" && <Loader2 className="size-5 animate-spin" aria-hidden="true" />}
           {tr("Rifiuta")}
         </Button>

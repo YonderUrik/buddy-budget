@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { localAccessPlugin } from "./local-plugin";
+import { mcpActingUserPlugin } from "@/lib/mcp/acting-user";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { bearer, jwt, lastLoginMethod, magicLink } from "better-auth/plugins";
@@ -72,6 +73,7 @@ function mcpPlugins() {
   const resource = mcpResourceUrl();
   if (!resource) return [];
   return [
+    mcpActingUserPlugin(),
     jwt({ disableSettingJwtHeader: true }),
     mcp({ resource, loginPage: OAUTH_LOGIN_PATH, consentPage: OAUTH_CONSENT_PATH, scopes: MCP_SCOPES }),
     cimd({ fetchClientMetadataResource, metadataProfile: "mcp-2026-07-28" }),

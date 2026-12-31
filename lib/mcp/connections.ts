@@ -1,35 +1,38 @@
 import "server-only";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { oauthAccessToken, oauthClient, oauthConsent, oauthRefreshToken } from "@/lib/db/schema/oauth";
-import { MCP_READ_SCOPE } from "./config";
+import { MCP_WRITE_SCOPE } from "./config";
 
 /** An application the user connected, as Settings shows it. */
 export interface ConnectedApp {
   clientId: string;
   name: string;
   connectedAt: string;
+  /** The user also allowed it to change data. */
+  canWrite: boolean;
 }
 
 /** Applications with a consent of this user, most recent first. */
 export async function listConnectedApps(userId: string): Promise<ConnectedApp[]> {
   const rows = await db
-    .select({ clientId: oauthConsent.clientId, name: oauthClient.name, connectedAt: oauthConsent.updatedAt })
+    .select({ clientId: oauthConsent.clientId, name: oauthClient.name, connectedAt: oauthConsent.updatedAt, scopes: oauthConsent.scopes })
     .from(oauthConsent)
     .innerJoin(oauthClient, eq(oauthClient.clientId, oauthConsent.clientId))
     .where(eq(oauthConsent.userId, userId))
     .orderBy(desc(oauthConsent.updatedAt));
-  return rows.map((row) => ({ clientId: row.clientId, name: row.name ?? row.clientId, connectedAt: row.connectedAt.toISOString() }));
+  return rows.map((row) => ({ clientId: row.clientId, name: row.name ?? row.clientId, connectedAt: row.connectedAt.toISOString(), canWrite: row.scopes.includes(MCP_WRITE_SCOPE) }));
 }
 
-/** True while the user's consent to this application stands. */
-export async function hasReadConsent(userId: string, clientId: string): Promise<boolean> {
+/** Permissions the user's standing consent gives this application; empty once it is revoked. */
+export async function consentedScopes(userId: string, clientId: string): Promise<string[]> {
   const [row] = await db
-    .select({ id: oauthConsent.id })
+    .select({ scopes: oauthConsent.scopes })
     .from(oauthConsent)
-    .where(and(eq(oauthConsent.userId, userId), eq(oauthConsent.clientId, clientId), sql`${MCP_READ_SCOPE} = any(${oauthConsent.scopes})`))
+    .where(and(eq(oauthConsent.userId, userId), eq(oauthConsent.clientId, clientId)))
+    .orderBy(desc(oauthConsent.updatedAt))
     .limit(1);
-  return row !== undefined;
+  return row?.scopes ?? [];
 }
 
 /** Disconnects an application: consent and tokens go together, and the next call is refused. True if it was connected. */

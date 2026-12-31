@@ -2,6 +2,13 @@
 
 Tutte le modifiche rilevanti di BuddyBudget, versione per versione. Il file è mantenuto da release-please (vedi `docs/rilasci.md`).
 
+## [0.102.0](https://github.com/YonderUrik/buddy-budget/compare/v0.101.0...v0.102.0) (2026-12-31)
+
+
+### Features
+
+* customisable overview with one line per kind of money ([#593](https://github.com/YonderUrik/buddy-budget/issues/593)) ([6b8cdf4](https://github.com/YonderUrik/buddy-budget/commit/6b8cdf434062047e1f8d252ee39362667e16aed6))
+
 ## [0.101.0](https://github.com/YonderUrik/buddy-budget/compare/v0.100.0...v0.101.0) (2026-12-31)
 
 

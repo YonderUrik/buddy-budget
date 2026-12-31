@@ -197,7 +197,7 @@ Example (`3mesi`):
 
 Helpers on the series leave `byClass` intact so hidden classes can still be drawn:
 
-- `excludeClassFromSeries(series, "previdenza")` subtracts one class from `value`. The Panoramica applies it when the user turns pension off (`usePensionInNetWorth`, a per-device localStorage flag `bb:net-worth-include-pension`, on by default).
+- `excludeClassFromSeries(series, "previdenza")` subtracts one class from `value`. Used by the mobile view `/api/overview`; on the web Panoramica pension always counts since 2026-12-31.
 - `restrictSeriesToClasses(series, ["liquidita", "investimenti"])` recomputes `value` on the listed classes only (used by Analitiche, [`lib/analitiche/base.ts`](../../lib/analitiche/base.ts)).
 
 ### 4.8 Change over the period
@@ -216,17 +216,21 @@ The Panoramica page ([`app/(app)/panoramica/page.tsx`](../../app/(app)/panoramic
 | Class | Query | Present when |
 |---|---|---|
 | `liquidita` | `useAccountsQuery` (`/api/accounts`) | always (0 without accounts) |
-| `investimenti` | `useInvestmentsOverviewQuery("1mese")` | the user has investment transactions |
+| `investimenti` | `useInvestmentsOverviewQuery(period)` (previous figures kept while a new period loads) | the user has investment transactions |
 | `previdenza` | `usePensionQuery` | value today > 0 |
 | `debiti` | `useDebtsQuery` (`/api/debts`) | `overview.totalDebt > 0`, stored as a negative number |
 
-Accounts, snapshots and month transactions are blocking: their errors show the load error. Investments, debts and pension are optional: on error the class is simply missing.
+Accounts and snapshots are blocking: their errors show the load error. Investments, debts and pension are optional: on error the class is simply missing.
 
 `buildCompositionItems` ([`net-worth-composition-row.utils.ts`](../../components/domain/net-worth/net-worth-composition-row.utils.ts)) builds one row per present class. Shares are computed on positive classes only; debts are a liability row with no share; an excluded pension stays listed with «fuori dal totale» ("outside the total") and no share. A broker cash account with a negative balance (an Interactive Brokers margin loan, `marginLoansFromBrokerCash`) leaves the Liquidità row and becomes a «Prestito a margine» (margin loan) liability row; the total is the same. The chart and the stored cash history keep it inside Liquidità, since that history has no split by account.
 
 Example: cash 5,000, investments 15,000, pension 5,000, debts 8,000 → shares 20% / 60% / 20%, debts shown as −8,000, net worth 17,000 EUR.
 
+The chart ([`net-worth-line-chart.tsx`](../../components/domain/net-worth/net-worth-line-chart.tsx), lines from `net-worth-lines.ts`) draws one line per class plus «Netto» on top in the text colour. Debts are drawn as a positive amount on a dashed line, so every line shares one scale. Each line carries its name and today's value at its end, readable without hovering; labels that would overlap are spread apart with a leader. With a single class the net equals it, so only one line is drawn and the choice disappears. «Totale» shows the net alone, on a scale fitted to its own swing. The «Conti» line is the whole `liquidita` class, broker cash included, because the stored history has no split by account; the «Conti» section leaves that cash to its broker's row.
+
 ### 4.10 Sidebar summary
+
+Served to the mobile apps; the web sidebar no longer shows it.
 
 `loadSidebarSummary` ([`lib/sidebar/summary.ts`](../../lib/sidebar/summary.ts), `GET /api/sidebar/summary`) first runs `refreshDerivedCashHistory`, then computes the same total on the server:
 

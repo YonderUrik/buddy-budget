@@ -88,9 +88,9 @@ The dependency direction is enforced by convention, not by a lint rule. As of to
 
 Providers mounted in [`app/layout.tsx`](../../app/layout.tsx), outermost first: `LocalizationProvider` (profile from `getLocaleProfile`), `QueryProvider` (one `QueryClient` per browser session, default options), `ThemeProvider` (`next-themes`, class strategy, system default), `MotionProvider`. The Umami script is loaded from `/stats/script.js`.
 
-[`app/(app)/layout.tsx`](../../app/(app)/layout.tsx) adds `PrivacyProvider` (hide amounts, initial value from `session.user.hideAmounts`), `QuickReportProvider` (the «Scrivici» — "Write to us" — support sheet), `BackHistoryRecorder`, `AttentionShell` (sidebar and bottom nav; no count badge on Liquidità since 2026-10-19, transactions to decide show only inside the section), `DemoBannerContainer`, `StartProgressWatcher` (the «done, next» toast of the first steps, §4.12), `VisitHeartbeat` (the visit behind «Dall'ultima visita», §4.17), and the global `SyncProgressIndicator` with `PersonalImportIsland`.
+[`app/(app)/layout.tsx`](../../app/(app)/layout.tsx) adds `PrivacyProvider` (hide amounts, initial value from `session.user.hideAmounts`), `OverviewSectionsProvider` (the sections of Panoramica, §4.21), `QuickReportProvider` (the «Scrivici» — "Write to us" — support sheet), `BackHistoryRecorder`, `AttentionShell` (sidebar and bottom nav; no count badge on Liquidità since 2026-10-19, transactions to decide show only inside the section), `DemoBannerContainer`, `StartProgressWatcher` (the «done, next» toast of the first steps, §4.12), `VisitHeartbeat` (the visit behind «Dall'ultima visita», §4.17), and the global `SyncProgressIndicator` with `PersonalImportIsland`.
 
-On desktop the sidebar ([`components/layout/sidebar.tsx`](../../components/layout/sidebar.tsx)) is a column of separate cards ("islands"): the menu, one card per summary module (each module draws its own card when the slot says `cards`, so a module turned off in Impostazioni leaves no gap, and with every module off the menu card grows down to the account card) and a one-row account card (avatar and first name opening the account menu, which also holds the e-mail and the build version, plus «Scrivici» and collapse buttons). The active item is a yellow pill that slides between items (`layoutId`); on hover a grey pill slides behind the list with `HoverHighlight` from `components/motion` (`stretch`: the leading edge arrives first and pulls the trailing one, never taller than 1.4 times the item; it jumps without motion under reduced motion). The same highlight replaces the per-row hover in the other vertical lists of links (sidebar modules, Impostazioni index, Investimenti positions and titles, Analisi categories, language chooser, instrument search). The phone drawer, used only when the bottom bar is off, keeps the single full-height panel.
+On desktop the sidebar ([`components/layout/sidebar.tsx`](../../components/layout/sidebar.tsx)) is a column of separate cards ("islands"): the menu, and at the bottom a one-row account card (avatar and first name opening the account menu, which also holds the e-mail and the build version, plus the eye that hides the amounts, «Scrivici» and collapse buttons). The summary modules it used to carry (net worth, due dates, FIRE, watchlist) are sections of Panoramica since 2026-12-31 (§4.21). The active item is a yellow pill that slides between items (`layoutId`); on hover a grey pill slides behind the list with `HoverHighlight` from `components/motion` (`stretch`: the leading edge arrives first and pulls the trailing one, never taller than 1.4 times the item; it jumps without motion under reduced motion). The same highlight replaces the per-row hover in the other vertical lists of links (Impostazioni index, Investimenti positions and titles, Analisi categories, language chooser, instrument search). The phone drawer, used only when the bottom bar is off, keeps the single full-height panel.
 
 ### 4.2 Request lifecycle
 
@@ -329,7 +329,7 @@ Permanent redirects in [`next.config.ts`](../../next.config.ts) keep old paths w
 | `gocardless/` | GoCardless client, sync, scheduler, eligibility, rate limits, capacity, cleanup, consent notices |
 | `health/` | Readiness checks |
 | `http/` | Request helpers for route handlers: same-origin check for cookie writes, stable API error codes |
-| `hooks/` | Small client hooks (media query, persisted flags, sidebar preferences) |
+| `hooks/` | Small client hooks (media query, persisted flags, element width, bottom bar preference) |
 | `imports/` | Format metadata learned from imports |
 | `investments/` | Positions, returns, allocation, exposure, dividends, alerts, broker imports, instrument icons and logos |
 | `legal/` | Legal document links, version, acceptance |
@@ -350,7 +350,8 @@ Permanent redirects in [`next.config.ts`](../../next.config.ts) keep old paths w
 | `redis/` | Redis client |
 | `search/` | «Cerca»: matching, static index of pages, settings and actions, per-user server search (§4.19) |
 | `release/` | Test that keeps package versions aligned |
-| `sidebar/` | Sidebar summary, deadlines, FIRE module, module preferences |
+| `sidebar/` | Loaders of `/api/sidebar/*` (summary, deadlines, FIRE: Panoramica sections and mobile apps), island style, bottom bar key |
+| `charts/` | Pure geometry of the hand-drawn line charts (ticks, labels that do not overlap) |
 | `start/` | «Primi passi» ("First steps") checklist and demo data |
 | `subscriptions/` | Recurring charge detection views |
 | `support/` | Support reports and their sending |
@@ -376,7 +377,7 @@ Permanent redirects in [`next.config.ts`](../../next.config.ts) keep old paths w
 
 ### 4.17 «Dall'ultima visita» (since your last visit)
 
-When a returning user opens Panoramica and something happened while they were away, a label beside the date (the same place as «Novità», §4.12) names it, and a tap opens the whole summary with one button per line ([`components/domain/welcome/`](../../components/domain/welcome/), [`lib/welcome/`](../../lib/welcome/)). It never interrupts: no toast, no overlay. It is shown once per visit and never to a user on their first visit, so it does not compete with «Primi passi».
+When a returning user opens Panoramica and something happened while they were away, a label under the page title (the same place as «Novità», §4.12) names it, and a tap opens the whole summary with one button per line ([`components/domain/welcome/`](../../components/domain/welcome/), [`lib/welcome/`](../../lib/welcome/)). It never interrupts: no toast, no overlay. It is shown once per visit and never to a user on their first visit, so it does not compete with «Primi passi».
 
 | Piece | How it works | Where |
 |---|---|---|
@@ -386,7 +387,7 @@ When a returning user opens Panoramica and something happened while they were aw
 | Label and summary | The label is the first thing that happened, with «e altro» when the summary has more lines: «12 movimenti nuovi e altro». A tap opens «Dall'ultima visita» (popover on desktop, bottom sheet on the phone) with one row per line: what happened («12 movimenti nuovi», «Vedi») and what waits («7 movimenti senza categoria», «Decidi» to Categorizza; «Controlla» Abbonamenti; «Apri» the import). No amounts, so nothing for «Nascondi importi» to mask | [`welcome-lines.ts`](../../components/domain/welcome/welcome-lines.ts), [`welcome-chip.tsx`](../../components/domain/welcome/welcome-chip.tsx) |
 | Signals | Logs `app.visit.started` (`trigger`, `ageDays` away), `welcome.summary.built` (`count` happened, `pending` waiting), `welcome.toast.shown` (the label was shown; the event keeps its old name so Loki queries keep working); Umami `welcome_summary_shown`, `welcome_summary_opened` (`happened`, `waiting`), `welcome_summary_item_clicked` (`item`). No metric: no background work | [`lib/analytics/track.ts`](../../lib/analytics/track.ts) |
 
-Example: Daniele closes the app on Thursday at 18:40. The bank sync adds 12 movements overnight (4 without a category) and his Ferrari alert at 380 € goes off. On Friday at 9:00 he opens the app on Liquidità: nothing appears there. When he goes to Panoramica, beside «Venerdì 27 ottobre 2026» he sees «● 12 movimenti nuovi e altro»; the tap opens the four lines and «Decidi» takes him to Categorizza, after which the label is gone. A reload at 9:10 shows nothing; after a pause of more than 30 minutes, a new label comes only if something new happened while he was away, not because the same 7 movements still wait.
+Example: Daniele closes the app on Thursday at 18:40. The bank sync adds 12 movements overnight (4 without a category) and his Ferrari alert at 380 € goes off. On Friday at 9:00 he opens the app on Liquidità: nothing appears there. When he goes to Panoramica, under the title he sees «● 12 movimenti nuovi e altro»; the tap opens the four lines and «Decidi» takes him to Categorizza, after which the label is gone. A reload at 9:10 shows nothing; after a pause of more than 30 minutes, a new label comes only if something new happened while he was away, not because the same 7 movements still wait.
 
 Until 2026-10-26 this was a toast on every page, which on the phone covered the bottom bar and came back at every section change (the section transition remounted it and it read the cached summary again).
 
@@ -441,6 +442,22 @@ Example (a help question): the user types «come importo un csv?». `isHelpQuest
 - **Not offered**: sign-in, sessions, wiping data, bank and broker connections, imports, consents.
 
 Tests: `app/api/mcp/route.test.ts`. Decisions: `docs/decisioni/2026-12-28-mcp-read-only-oauth.md`, `docs/decisioni/2026-12-28-mcp-write-tools.md`.
+
+### 4.21 Panoramica: the chart and the sections the user chooses
+
+Panoramica always shows the net worth with its chart ([net-worth.md](net-worth.md) §4.9). Everything under or beside it is a section the user adds, removes and orders with «Personalizza».
+
+| Piece | How it works | Where |
+|---|---|---|
+| Sections | Closed list `OVERVIEW_SECTION_IDS`: `month`, `investments`, `accounts`, `dues`, `goals`, `budget`, `fire`, `composition`, `holdings`, `watchlist`. Default: month, investments (only with investments), accounts. `fire` and `goals` are not offered where the country hides them | [`lib/overview/sections.ts`](../../lib/overview/sections.ts) |
+| Saved choice | `auth_user.overview_sections` (`text[]`, migration 0058). `null` = never touched, so the default can still change; an empty list = only the chart. Read in the app layout, so the first render is already right; unknown ids are ignored. Saved with `PATCH /api/user/settings {overviewSections}` | [`sections.server.ts`](../../lib/overview/sections.server.ts), [`overview-sections-provider.tsx`](../../components/overview-sections-provider.tsx) |
+| Saving | Optimistic, a failed save goes back and says so in the panel. In the public demo the choice lives only in the page (writes are refused there) | same |
+| Panel | From 1024 px a side panel that narrows the page (`--page-panel` on `<html>`, read by `<main>`), so each change shows live; below, a dialog, on the phone a bottom sheet. Switches, arrows and, on desktop, a drag handle. Opened by the button, from Impostazioni, from «Cerca» or with `/panoramica?personalizza=1` | [`customise-panel.tsx`](../../components/domain/overview/customise-panel.tsx), [`customise-list.tsx`](../../components/domain/overview/customise-list.tsx), [`customise.tsx`](../../app/(app)/panoramica/customise.tsx) |
+| Layout | `layoutOverviewSections` puts the first sections beside the chart when they fit its height, the others in two columns; an odd last one takes the whole row | [`page.tsx`](../../app/(app)/panoramica/page.tsx) |
+| Data | One container per section with its own queries: a section that is not on the page loads nothing | [`overview-section.tsx`](../../app/(app)/panoramica/overview-section.tsx) |
+| Signals | Log `user.overview_sections.updated` (`count`); Umami `overview_customise_opened` (`from`), `overview_section_changed` (`section`, `action`, `count`), `overview_sections_reset`, `overview_section_clicked` (`section`) | [`lib/analytics/track.ts`](../../lib/analytics/track.ts) |
+
+Example: Anna has the default page and turns on «Prossime rate», then moves it to the top. The saved list is `["dues","month","investments","accounts"]`; on her phone the page already opens in that order.
 
 ## 5. Limits and out of scope
 

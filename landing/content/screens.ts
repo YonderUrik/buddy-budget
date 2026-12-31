@@ -49,7 +49,7 @@ export interface AppScreen {
 }
 
 export const SCREENS = [
-  { id: "panoramica", area: "Panoramica", label: "Panoramica", route: "/panoramica", topCrop: true, phone: true, caption: "Quanto hai in tutto e com'è diviso: conti, investimenti, pensione e debiti.", alt: "Panoramica: patrimonio netto, grafico nel tempo e ripartizione per classe di asset" },
+  { id: "panoramica", area: "Panoramica", label: "Panoramica", route: "/panoramica", topCrop: true, phone: true, caption: "Quanto hai in tutto e com'è diviso: conti, investimenti, pensione e debiti.", alt: "Panoramica: patrimonio netto, grafico con una linea per conti, investimenti, pensione e debiti, spese del mese e conti" },
   { id: "conti", area: "Liquidità", label: "Conti", route: "/liquidita/conti", phone: true, caption: "La banca collegata e i conti aggiunti a mano, con i saldi.", alt: "Conti: conto collegato alla banca e conti manuali con saldi" },
   { id: "movimenti", area: "Liquidità", label: "Movimenti", route: "/liquidita", maxHeight: 1200, phone: true, caption: "Saldo, andamento e tutti i movimenti; la categoria si cambia con un tocco.", alt: "Movimenti: elenco delle transazioni con categorie e importi" },
   { id: "analisi", area: "Liquidità", label: "Analisi", route: "/liquidita/analisi", phone: true, caption: "Entrate, uscite e quanto resta, mese per mese.", alt: "Analisi: entrate contro uscite per mese e indicatori di risparmio", clickFirst: "Anno" },

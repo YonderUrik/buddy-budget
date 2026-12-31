@@ -17,7 +17,7 @@ const renderTopBarBack = (fallback: React.ReactNode) => <TopBarBack fallback={fa
  * the phone, above the page on desktop).
  * Liquidità has no count badge in the navigation: transactions to decide are shown inside the section («Da decidere»).
  */
-export function AttentionShell({ children, sidebarExtra }: { children: React.ReactNode; sidebarExtra?: React.ReactNode }) {
+export function AttentionShell({ children }: { children: React.ReactNode }) {
   const openReport = useQuickReport();
   const quickAdd = useQuickAdd();
   const addAction = React.useMemo<ShellAction | undefined>(
@@ -39,7 +39,6 @@ export function AttentionShell({ children, sidebarExtra }: { children: React.Rea
   );
   return (
     <AppShell
-      sidebarExtra={sidebarExtra}
       onOpenSupport={() => openReport({ source: "pulsante" })}
       topbarLeading={renderTopBarBack}
       contentHeader={

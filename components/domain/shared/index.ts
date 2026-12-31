@@ -17,8 +17,6 @@ export { PageError } from "./page-error";
 export type { PageErrorProps } from "./page-error";
 export { ProgressBar } from "./progress-bar";
 export type { ProgressBarProps, ProgressBarState } from "./progress-bar";
-export { CollapsibleSection, COLLAPSIBLE_STORAGE_PREFIX } from "./collapsible-section";
-export type { CollapsibleSectionProps } from "./collapsible-section";
 export { SectionTabs, isSectionTabActive, activeSectionTabIndex } from "./section-tabs";
 export type { SectionTab, SectionTabsProps } from "./section-tabs";
 export { useStepFlow, StepProgress, StepStage, StepHeading, StepActions } from "./step-flow";

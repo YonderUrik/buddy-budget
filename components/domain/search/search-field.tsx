@@ -21,7 +21,7 @@ export function SearchField() {
   const shortcut = React.useSyncExternalStore(subscribeNoop, () => (/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"), () => "⌘K");
   if (!search) return null;
   return (
-    <div className="pointer-events-none sticky top-0 z-30 h-0 max-md:hidden">
+    <div className="pointer-events-none sticky top-0 z-30 h-0 max-md:hidden in-data-page-panel:max-xl:hidden">
       <div className="mx-auto flex max-w-6xl justify-end px-4 pt-5 sm:px-6">
         <button
           type="button"

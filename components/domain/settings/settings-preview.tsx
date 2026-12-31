@@ -7,10 +7,9 @@ import { useLocalization } from "@/lib/localization/provider";
  */
 
 import * as React from "react";
-import { Check, LayoutDashboard, Sparkles, TrendingUp, Wallet } from "lucide-react";
+import { Check, Sparkles } from "lucide-react";
 
-import { useBottomNav, useSidebarModule } from "@/lib/hooks/use-sidebar-preferences";
-import { SIDEBAR_MODULES, type SidebarModuleId } from "@/lib/sidebar/modules";
+import { useBottomNav } from "@/lib/hooks/use-sidebar-preferences";
 import { cn } from "@/lib/utils";
 
 export interface SettingsPreviewProps {
@@ -39,51 +38,22 @@ function Bar({ className }: { className?: string }) {
   return <span className={cn("block h-1.5 rounded-full bg-text-3/30", className)} />;
 }
 
-function ModuleBlock({ id, label }: { id: SidebarModuleId; label: string }) {
-  const { t: tr } = useLocalization();
-  const [enabled] = useSidebarModule(id);
-  return (
-    <div className={cn("rounded-md border border-sidebar-border/60 px-2 py-1.5 transition-opacity", enabled ? "bg-card" : "opacity-30")}>
-      <p className="truncate text-[10px] font-medium leading-none text-foreground">{tr(label)}</p>
-      <Bar className="mt-1.5 w-2/3" />
-    </div>
-  );
-}
-
-/** Mini barra laterale e mini barra in basso del telefono: i blocchi si spengono davvero con gli interruttori sotto. */
-export function SidebarPreview() {
-  const { t: tr } = useLocalization();
+/** Small phone with its bottom bar, which fades when the switch below turns it off. */
+export function BottomNavPreview() {
   const [bottomNav] = useBottomNav();
   return (
-    <SettingsPreview caption="A sinistra la barra su computer, a destra il telefono. I blocchi spenti si attenuano; la barra in basso sostituisce il menu a scomparsa.">
-      <div className="flex items-stretch gap-4">
-        <div className="flex w-40 shrink-0 flex-col gap-1.5 rounded-lg bg-sidebar p-2">
-          <div className="flex flex-col gap-1">
-            {[LayoutDashboard, Wallet, TrendingUp].map((Icon, i) => (
-              <div key={i} className={cn("flex items-center gap-1.5 rounded px-1.5 py-1", i === 0 && "bg-sidebar-accent")}>
-                <Icon className="size-3 text-sidebar-foreground" />
-                <span className="h-1.5 w-10 rounded-full bg-sidebar-foreground/40" />
-              </div>
-            ))}
+    <SettingsPreview caption="Il telefono con la barra in basso: spenta, torna il menu a scomparsa.">
+      <div className="flex justify-center">
+        <div className="flex h-44 w-24 flex-col overflow-hidden rounded-xl border-2 border-text-3/40 bg-background">
+          <div className="flex-1 space-y-1.5 p-2">
+            <Bar className="w-1/2" />
+            <Bar className="w-full" />
+            <Bar className="w-3/4" />
           </div>
-          <div className="mt-1 flex flex-col gap-1">
-            {SIDEBAR_MODULES.map((m) => (
-              <ModuleBlock key={m.id} id={m.id} label={tr(m.label)} />
+          <div className={cn("flex h-7 items-center justify-around bg-sidebar transition-opacity", bottomNav ? "opacity-100" : "opacity-20")}>
+            {[0, 1, 2, 3].map((i) => (
+              <span key={i} className="size-2 rounded-full bg-sidebar-foreground/60" />
             ))}
-          </div>
-        </div>
-        <div className="flex min-w-0 flex-1 items-end justify-center">
-          <div className="flex h-44 w-24 flex-col overflow-hidden rounded-xl border-2 border-text-3/40 bg-background">
-            <div className="flex-1 space-y-1.5 p-2">
-              <Bar className="w-1/2" />
-              <Bar className="w-full" />
-              <Bar className="w-3/4" />
-            </div>
-            <div className={cn("flex h-7 items-center justify-around bg-sidebar transition-opacity", bottomNav ? "opacity-100" : "opacity-20")}>
-              {[0, 1, 2, 3].map((i) => (
-                <span key={i} className="size-2 rounded-full bg-sidebar-foreground/60" />
-              ))}
-            </div>
           </div>
         </div>
       </div>

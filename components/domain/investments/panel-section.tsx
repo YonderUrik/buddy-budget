@@ -7,7 +7,7 @@ import { useLocalization } from "@/lib/localization/provider";
 
 import * as React from "react";
 import type { LucideIcon } from "lucide-react";
-import { SectionHeading, type SectionHeadingProps } from "@/components/domain/overview";
+import { SectionHeading, type SectionHeadingProps } from "@/components/domain/overview/section-heading";
 import { cn } from "@/lib/utils";
 
 /** Colore di default dell'ambito Investimenti (lo stesso della sezione nella Panoramica). */

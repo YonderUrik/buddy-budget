@@ -2,10 +2,10 @@
 
 /** Colore di ogni classe di asset (token del tema). */
 export const ASSET_CLASS_COLORS: Record<string, string> = {
-  liquidita: "var(--swatch-teal)",
+  liquidita: "var(--asset-cash)",
   investimenti: "var(--primary)",
-  previdenza: "var(--swatch-slate)",
-  debiti: "var(--neg)",
+  previdenza: "var(--sun)",
+  debiti: "var(--swatch-slate)",
   margine: "var(--neg)",
 };
 export const FALLBACK_ASSET_CLASS_COLOR = "var(--swatch-slate)";

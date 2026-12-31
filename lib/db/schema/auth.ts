@@ -15,6 +15,8 @@ export const authUser = pgTable("auth_user", {
   homePage: text("home_page").notNull().default("/panoramica"),
   /** Preferenza "nascondi importi": se attiva tutti i valori in denaro dell'app sono coperti da una maschera. */
   hideAmounts: boolean("hide_amounts").notNull().default(false),
+  /** Sections of the Panoramica the user chose with «Personalizza», in order (`OVERVIEW_SECTION_IDS`); null = the default page, empty = only the net worth chart. */
+  overviewSections: text("overview_sections").array(),
   /** Se valorizzata l'account è disattivato e verrà eliminato definitivamente a questa data (cron `account-deletion`). */
   deletionScheduledAt: timestamp("deletion_scheduled_at", { withTimezone: true }),
   /** Quando l'utente ha accettato Termini e Privacy (ultima accettazione). */

@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import type { SidebarDeadlines, SidebarFire, SidebarSummary } from "@/lib/sidebar/types";
+import type { SidebarFire, SidebarSummary } from "@/lib/sidebar/types";
 import { pageText } from "@/lib/localization/page-text";
 
 /** I prezzi sono di chiusura: rileggere il riepilogo più spesso non porta dati nuovi. */
@@ -22,25 +22,8 @@ export function useSidebarSummaryQuery(enabled = true) {
   });
 }
 
-/** Le scadenze si muovono di giorno in giorno, non di minuto. */
-const SIDEBAR_DEADLINES_STALE_MS = 10 * 60 * 1000;
 /** Il numero FIRE cambia con i prezzi di chiusura e le ipotesi: un'ora basta, il calcolo è il più pesante della sidebar. */
 const SIDEBAR_FIRE_STALE_MS = 60 * 60 * 1000;
-
-/** Prossime scadenze per la sidebar; `enabled` false (modulo spento) non fa nessuna richiesta. */
-export function useSidebarDeadlinesQuery(enabled = true) {
-  return useQuery({
-    queryKey: ["sidebar", "deadlines"] as const,
-    enabled,
-    staleTime: SIDEBAR_DEADLINES_STALE_MS,
-    retry: false,
-    queryFn: async (): Promise<SidebarDeadlines> => {
-      const response = await fetch("/api/sidebar/deadlines");
-      if (!response.ok) throw new Error(pageText("Impossibile caricare le scadenze"));
-      return response.json();
-    },
-  });
-}
 
 /** Avanzamento verso il numero FIRE per la sidebar; `enabled` false (modulo spento) non fa nessuna richiesta. */
 export function useSidebarFireQuery(enabled = true) {

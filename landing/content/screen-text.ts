@@ -26,7 +26,7 @@ const AREA_NAMES_EN: Record<ScreenArea, string> = {
 };
 
 export const SCREEN_TEXT_EN: Record<ScreenId, ScreenText> = {
-  panoramica: { label: "Overview", caption: "How much you have in all and how it splits: accounts, investments, pension and debts.", alt: "Overview: net worth, chart over time and split by asset class" },
+  panoramica: { label: "Overview", caption: "How much you have in all and how it splits: accounts, investments, pension and debts.", alt: "Overview: net worth, chart with a line for accounts, investments, pension and debts, spending of the month and accounts" },
   conti: { label: "Accounts", caption: "The connected bank and the accounts added by hand, with their balances.", alt: "Accounts: a bank-connected account and manual accounts with balances" },
   movimenti: { label: "Transactions", caption: "Balance, trend and every transaction; change a category with one tap.", alt: "Transactions: list of transactions with categories and amounts" },
   budget: { label: "Budget", caption: "How much you can still spend this month, category by category, and where it's heading at this pace.", alt: "Budget: what is left to spend this month, money per day and a bar for each category with a budget" },

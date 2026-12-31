@@ -10,6 +10,7 @@ import { resolveHomePage } from "@/lib/account/home-pages";
 import { updateUserSettingsSchema } from "@/lib/validation/user-settings";
 import { instanceCapabilities } from "@/lib/selfhost";
 import { isMcpEnabled } from "@/lib/mcp/config";
+import { loadOverviewSections } from "@/lib/overview/sections.server";
 import { requestLogger, withRoute } from "@/lib/observability";
 import { localizeDemo } from "@/lib/start/demo";
 
@@ -29,6 +30,7 @@ async function handleGet(request: NextRequest) {
     currency: user.currency,
     homePage: resolveHomePage(user.homePage),
     hideAmounts: user.hideAmounts === true,
+    overviewSections: await loadOverviewSections(user.id),
     legalAcceptedAt: user.legalAcceptedAt ? new Date(user.legalAcceptedAt).toISOString() : null,
     legalAcceptedVersion: user.legalAcceptedVersion ?? null,
     createdAt: new Date(user.createdAt).toISOString(),
@@ -38,7 +40,7 @@ async function handleGet(request: NextRequest) {
   });
 }
 
-/** Aggiorna nome, valuta, pagina iniziale o nascondi importi (solo valori ammessi). */
+/** Updates name, currency, start page, hidden amounts or the Panoramica sections (allowed values only). */
 async function handlePatch(request: NextRequest) {
   const session = await sessionOrUnauthorized(request);
   if (session instanceof Response) return session;
@@ -56,6 +58,7 @@ async function handlePatch(request: NextRequest) {
     .update(authUser)
     .set({ ...parsed.data, updatedAt: new Date() })
     .where(eq(authUser.id, session.user.id));
+  if (parsed.data.overviewSections !== undefined) requestLogger().info("user.overview_sections.updated", { count: parsed.data.overviewSections?.length ?? 0, trigger: parsed.data.overviewSections ? "custom" : "default" });
   if (country !== current.productCountry || language !== current.language) requestLogger().info("user.locale.updated", { country, language });
   // The example data follows the interface language, so it is rewritten when the language changes.
   if (language !== current.language) {

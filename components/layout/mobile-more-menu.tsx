@@ -8,8 +8,8 @@ import { useLocalization } from "@/lib/localization/provider";
  *
  * Menu «Altro» della barra in basso su mobile: una vista a tutto schermo (non il pannello laterale della sidebar)
  * pensata per il pollice e volutamente corta. Dall'alto: il campo «Cerca» (se c'è), l'account, le sezioni che non stanno nella barra con una riga di
- * spiegazione, l'assistenza (aiuto, impostazioni), l'unico interruttore veloce (nascondi importi), il riepilogo
- * finanziario (lo slot `extra` della sidebar) chiuso finché non lo si apre, e l'uscita. Il tema sta in Impostazioni.
+ * spiegazione, l'assistenza (aiuto, impostazioni), l'unico interruttore veloce (nascondi importi) e
+ * l'uscita. Il tema sta in Impostazioni.
  * Si chiude con il pulsante ×, con Esc o con il tasto indietro del telefono (la voce di cronologia aggiunta
  * all'apertura viene consumata, così «indietro» non esce dall'app).
  *
@@ -19,13 +19,12 @@ import { useLocalization } from "@/lib/localization/provider";
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import { ChevronDown, ChevronRight, EyeOff, LifeBuoy, LogOut, Settings, SlidersHorizontal, X } from "lucide-react";
+import { ChevronRight, EyeOff, LifeBuoy, LogOut, Settings, SlidersHorizontal, X } from "lucide-react";
 
 import { usePrivacy } from "@/components/privacy-provider";
 import { AppVersionLabel } from "@/components/layout/app-version-label";
-import { SidebarSlotProvider } from "@/components/layout/sidebar-slot";
 import type { NavBadge, NavItem } from "@/components/layout/sidebar";
 import { Switch } from "@/components/ui/switch";
 import { authClient } from "@/lib/auth/client";
@@ -33,7 +32,7 @@ import { LEGAL_LINKS } from "@/lib/legal";
 import { cn } from "@/lib/utils";
 
 /** Cosa ha toccato l'utente nel menu (tipo chiuso, per le statistiche d'uso). */
-export type MoreMenuAction = "sezione" | "impostazioni" | "aiuto" | "importi" | "esci" | "informativa" | "quadro";
+export type MoreMenuAction = "sezione" | "impostazioni" | "aiuto" | "importi" | "esci" | "informativa";
 
 /** Spiegazione di una riga per `href`, in italiano semplice: cosa si trova dentro la sezione. */
 export const MORE_MENU_HINTS: Record<string, string> = {
@@ -51,8 +50,6 @@ export interface MobileMoreMenuProps {
   hints?: Record<string, string>;
   badges?: Record<string, NavBadge>;
   activeHref?: string;
-  /** Riepilogo finanziario sotto le sezioni (lo stesso slot della sidebar). */
-  extra?: React.ReactNode;
   settingsHref?: string;
   /** Pagina di aiuto e segnalazioni. */
   supportHref?: string;
@@ -113,16 +110,13 @@ export function MobileMoreMenu({
   hints = MORE_MENU_HINTS,
   badges,
   activeHref,
-  extra,
   settingsHref = "/impostazioni",
   supportHref = "/aiuto",
   onAction,
   search,
 }: MobileMoreMenuProps) {
   const { t: tr } = useLocalization();
-  const router = useRouter();
   const pathname = usePathname();
-  const [quadroOpen, setQuadroOpen] = React.useState(false);
   const { hidden, toggle } = usePrivacy();
   const local = useLocalMode();
   const { data: sessionData } = authClient.useSession();
@@ -147,16 +141,6 @@ export function MobileMoreMenu({
     markNavigating();
     onAction?.(action);
     onClose();
-  }
-
-  /** I link del riepilogo (slot) sono link normali: li facciamo sostituire la voce del menu invece di accodarsi. */
-  function replaceInternalLink(event: React.MouseEvent) {
-    const anchor = (event.target as HTMLElement).closest("a[href]");
-    const href = anchor?.getAttribute("href");
-    if (!href || !href.startsWith("/") || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
-    event.preventDefault();
-    go("quadro");
-    router.replace(href);
   }
 
   return (
@@ -329,35 +313,6 @@ export function MobileMoreMenu({
                 aria-label={tr("Nascondi gli importi")}
               />
             </label>
-
-            {/* Riepilogo: i moduli della sidebar, chiusi finché non si aprono (non caricano dati prima) */}
-            {extra ? (
-              <>
-                <h2 className={SECTION_TITLE_CLASS}>{tr("Il tuo quadro")}</h2>
-                <button
-                  type="button"
-                  aria-expanded={quadroOpen}
-                  aria-controls="more-menu-quadro"
-                  onClick={() => setQuadroOpen((v) => !v)}
-                  className={ROW_CLASS}
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[15px] font-semibold leading-tight">{tr("Patrimonio, scadenze e obiettivo")}</span>
-                    <span className="block text-xs leading-snug text-text-2">{quadroOpen ? tr("Tocca per chiudere") : tr("Tocca per aprire il riepilogo")}</span>
-                  </span>
-                  <ChevronDown className={cn("size-4 shrink-0 text-text-3 transition-transform", quadroOpen && "rotate-180")} aria-hidden="true" />
-                </button>
-                {quadroOpen ? (
-                  <div
-                    id="more-menu-quadro"
-                    className="px-1 pt-2 text-sidebar-foreground [&_button]:min-h-11 [&_button[aria-pressed]]:min-w-11"
-                    onClickCapture={replaceInternalLink}
-                  >
-                    <SidebarSlotProvider value={{ collapsed: false }}>{extra}</SidebarSlotProvider>
-                  </div>
-                ) : null}
-              </>
-            ) : null}
 
             {/* Esci e note */}
             <div className="mt-4 border-t border-border pt-3">

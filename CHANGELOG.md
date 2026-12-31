@@ -2,6 +2,13 @@
 
 Tutte le modifiche rilevanti di BuddyBudget, versione per versione. Il file è mantenuto da release-please (vedi `docs/rilasci.md`).
 
+## [0.101.0](https://github.com/YonderUrik/buddy-budget/compare/v0.100.0...v0.101.0) (2026-12-31)
+
+
+### Features
+
+* let connected AI apps change data through MCP ([#591](https://github.com/YonderUrik/buddy-budget/issues/591)) ([28a8445](https://github.com/YonderUrik/buddy-budget/commit/28a84458003dc8037749c890a40d65b88d847093))
+
 ## [0.100.0](https://github.com/YonderUrik/buddy-budget/compare/v0.99.0...v0.100.0) (2026-12-28)
 
 

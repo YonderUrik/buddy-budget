@@ -1,19 +1,27 @@
 /**
  * components/domain/overview — barrel file
  *
- * Parti della Panoramica: voce di apertura e sezioni aperte (mese, rate, investimenti) che affiancano grafico,
- * e composizione.
+ * Sections of the Panoramica under the net worth chart. They receive ready data; the queries live in
+ * `app/(app)/panoramica/overview-section.tsx`. The «Personalizza» panel is not exported here: the page loads it on demand.
  */
 
-export { OverviewVoice } from "./overview-voice";
-export type { OverviewVoiceProps } from "./overview-voice";
 export { SectionHeading } from "./section-heading";
 export type { SectionHeadingProps } from "./section-heading";
+export { SectionCard, SectionEmpty } from "./section-card";
+export type { SectionCardProps, SectionEmptyProps } from "./section-card";
 export { MonthPaceSection } from "./month-pace-section";
 export type { MonthPaceSectionProps } from "./month-pace-section";
 export { MonthPaceChart } from "./month-pace-chart";
 export type { MonthPaceChartProps } from "./month-pace-chart";
+export { InvestmentsSection } from "./investments-section";
+export type { InvestmentsSectionProps } from "./investments-section";
+export { AccountsSection, OVERVIEW_ACCOUNTS_LIMIT } from "./accounts-section";
+export type { AccountsSectionProps, OverviewAccount } from "./accounts-section";
 export { UpcomingDuesSection, UPCOMING_DUES_LIMIT } from "./upcoming-dues-section";
 export type { UpcomingDue, UpcomingDuesSectionProps } from "./upcoming-dues-section";
-export { InvestmentsPulseSection } from "./investments-pulse-section";
-export type { InvestmentsPulseSectionProps } from "./investments-pulse-section";
+export { BudgetSection } from "./budget-section";
+export type { BudgetSectionProps } from "./budget-section";
+export { FireSection } from "./fire-section";
+export type { FireSectionProps } from "./fire-section";
+export { TitlesSection, OVERVIEW_TITLES_LIMIT } from "./titles-section";
+export type { OverviewTitle, TitlesSectionProps } from "./titles-section";

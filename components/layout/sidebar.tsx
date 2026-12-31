@@ -41,6 +41,7 @@ import {
   Settings,
   LifeBuoy,
   Eye,
+  EyeOff,
   MessageCircleQuestion,
 } from "lucide-react";
 import { LayoutGroup, motion } from "motion/react";
@@ -50,7 +51,6 @@ import { track } from "@/lib/analytics";
 import { usePrivacy } from "@/components/privacy-provider";
 import { useSidebar } from "@/components/layout/sidebar-context";
 import { AppVersionLabel } from "@/components/layout/app-version-label";
-import { SidebarSlotProvider } from "@/components/layout/sidebar-slot";
 import type { ShellAction } from "@/components/layout/shell-action";
 import { usePendingNavHref } from "@/components/layout/use-pending-nav";
 import { authClient } from "@/lib/auth/client";
@@ -333,8 +333,6 @@ interface AppSidebarProps {
   supportHref?: string;
   /** Badge con contatore, per `href` della voce (es. `{ "/liquidita": { count: 9 } }`). */
   badges?: Record<string, NavBadge>;
-  /** Contenuto extra sotto le voci di navigazione (es. riepilogo del portafoglio). Legge lo stato con `useSidebarSlot`. */
-  extra?: React.ReactNode;
   /** Apre il foglio «Scrivici» (segnalazione rapida); senza, il pulsante non compare. */
   onOpenSupport?: () => void;
   /** Main action (e.g. «Aggiungi»): a pill under the logo (a yellow round button when the sidebar is collapsed). */
@@ -349,7 +347,6 @@ export function AppSidebar({
   settingsHref = "/impostazioni",
   supportHref = "/aiuto",
   badges,
-  extra,
   onOpenSupport,
   addAction,
 }: AppSidebarProps) {
@@ -489,9 +486,6 @@ export function AppSidebar({
     </LayoutGroup>
   );
 
-  const extraContent = extra ? (
-    <SidebarSlotProvider value={{ collapsed: isCollapsed, onNavigate: onClose, cards: islands }}>{extra}</SidebarSlotProvider>
-  ) : null;
 
   // Account menu, opened by the avatar. In the islands the e-mail and the build version live only here.
   const userMenu = (
@@ -546,26 +540,21 @@ export function AppSidebar({
     return (
       <div
         className={cn(
-          "group/islands flex h-full flex-col gap-3 py-3 pl-3 transition-[width] duration-300 ease-in-out",
+          "flex h-full flex-col gap-3 py-3 pl-3 transition-[width] duration-300 ease-in-out",
           isCollapsed ? "w-[76px]" : "w-[252px]"
         )}
       >
-        {/* With every summary module turned off the menu island grows down to the account island. */}
         <aside
-          className={cn(ISLAND, "shrink-0 overflow-hidden group-has-[[data-sidebar-modules]:empty]/islands:flex-1")}
+          className={cn(ISLAND, "flex min-h-0 flex-col overflow-hidden")}
           aria-label={tr("Navigazione principale")}
         >
           {header}
           {addRow}
-          <nav className="px-2 pb-3" aria-label={tr("Menu")}>
+          <nav className="sidebar-nav min-h-0 flex-1 overflow-y-auto px-2 pb-3" aria-label={tr("Menu")}>
             {navList}
           </nav>
         </aside>
-        {/* Summary modules: each one draws its own island (`cards` in the slot); hidden modules leave no gap. */}
-        <div data-sidebar-modules="" className="sidebar-nav flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto empty:hidden">
-          {extraContent}
-        </div>
-        <div className={cn(ISLAND, "flex shrink-0 items-center gap-1 p-2", isCollapsed && "flex-col")}>
+        <div className={cn(ISLAND, "mt-auto flex shrink-0 items-center gap-1 p-2", isCollapsed && "flex-col")}>
           <DropdownMenu>
             <DropdownMenuTrigger
               className={cn(
@@ -579,6 +568,19 @@ export function AppSidebar({
             </DropdownMenuTrigger>
             {userMenu}
           </DropdownMenu>
+          <button
+            type="button"
+            onClick={() => {
+              toggleHidden();
+              track("amounts_hidden_toggled", { enabled: !hidden, source: "sidebar" });
+            }}
+            className={ISLAND_ICON_BUTTON}
+            aria-pressed={hidden}
+            aria-label={tr("Nascondi gli importi")}
+            title={hidden ? tr("Mostra gli importi") : tr("Nascondi gli importi")}
+          >
+            {hidden ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
+          </button>
           {onOpenSupport ? (
             <button
               type="button"
@@ -611,7 +613,6 @@ export function AppSidebar({
       {addRow ? <div className="pt-3">{addRow}</div> : null}
       <nav className="sidebar-nav flex-1 overflow-y-auto px-2 py-3" aria-label={tr("Menu")}>
         {navList}
-        {extraContent}
       </nav>
       <div className="shrink-0 border-t border-sidebar-border px-4 py-3">
         {onOpenSupport ? (

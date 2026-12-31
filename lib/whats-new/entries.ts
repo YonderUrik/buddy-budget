@@ -20,6 +20,15 @@ export const WHATS_NEW_MAX_AGE_DAYS = 45;
 
 export const WHATS_NEW_ENTRIES: readonly WhatsNewEntry[] = [
   {
+    id: "personalizza-panoramica",
+    date: "2026-12-31",
+    title: "Una Panoramica tutta tua",
+    summary:
+      "Nel grafico ora vedi una linea per conti, investimenti, pensione e debiti, con le cifre già scritte. Sotto ci metti quello che ti serve: con «Personalizza» aggiungi, togli e sposti le sezioni, e le ritrovi su tutti i tuoi dispositivi. Scadenze, obiettivo FIRE e watchlist, prima nella barra laterale, ora si aggiungono da qui.",
+    href: "/panoramica?personalizza=1",
+    ctaLabel: "Personalizza",
+  },
+  {
     id: "cerca-conti-ai",
     date: "2026-11-03",
     title: "«Cerca» fa i conti",

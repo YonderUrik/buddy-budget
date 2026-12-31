@@ -7,8 +7,14 @@ describe("updateUserSettingsSchema", () => {
     expect(updateUserSettingsSchema.parse({ currency: "CHF", homePage: "/liquidita/conti" })).toEqual({ currency: "CHF", homePage: "/liquidita/conti" });
   });
 
+  it("accepts the Panoramica sections in any order, none, or null for the default page", () => {
+    for (const overviewSections of [["goals", "month"], [], null]) expect(updateUserSettingsSchema.parse({ overviewSections })).toEqual({ overviewSections });
+  });
+
   it.each([
     [{}],
+    [{ overviewSections: ["month", "month"] }],
+    [{ overviewSections: ["net-worth"] }],
     [{ name: "   " }],
     [{ name: "x".repeat(81) }],
     [{ currency: "BTC" }],

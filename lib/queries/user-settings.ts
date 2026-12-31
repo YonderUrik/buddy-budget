@@ -9,6 +9,7 @@ import type { HomePagePath } from "@/lib/account/home-pages";
 import type { UpdateUserSettingsInput } from "@/lib/validation/user-settings";
 import type { SupportedCurrency } from "@/lib/validation/currency";
 import type { ProductCountry, Language } from "@/lib/localization/config";
+import type { OverviewSectionId } from "@/lib/overview/sections";
 import { pageText } from "@/lib/localization/page-text";
 
 export type { UserDataSummary, UserSessionView };
@@ -26,6 +27,8 @@ export interface UserSettings {
   currency: SupportedCurrency;
   homePage: HomePagePath;
   hideAmounts: boolean;
+  /** Sections of the Panoramica in order, null for the default page. */
+  overviewSections: OverviewSectionId[] | null;
   /** Quando e quale versione di Termini e Privacy ha accettato (null se mai). */
   legalAcceptedAt: string | null;
   legalAcceptedVersion: string | null;

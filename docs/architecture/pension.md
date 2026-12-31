@@ -215,7 +215,7 @@ pensionTotalOn(funds, d) = Σ fundValueOn(fund, d)
 ```
 
 - `GET /api/net-worth/snapshots` adds one `previdenza` row per day (`source: "derivato"`) from the first snapshot to yesterday with `buildPensionHistoryRows`; today's value comes from the current total. The history is a step function between snapshots.
-- Panoramica adds `previdenza: pensionTotalOn(funds, today)` to the composition. The user can exclude it from the total with a per-device flag (`usePensionInNetWorth`, localStorage key `bb:net-worth-include-pension`, default included); the area stays in the chart in grey.
+- Panoramica adds `previdenza: pensionTotalOn(funds, today)` to the composition. It always counts in the total and has its own line in the chart (the per-device switch was removed on 2026-12-31).
 - The sidebar summary ([`lib/sidebar/summary.ts`](../../lib/sidebar/summary.ts)) adds the pension total and its month change.
 - Analitiche ([`lib/analitiche/base.ts`](../../lib/analitiche/base.ts)) counts it in wealth only when the assumption `includePensionFunds` is on.
 

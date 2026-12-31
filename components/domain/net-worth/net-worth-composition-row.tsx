@@ -69,7 +69,7 @@ export function NetWorthCompositionRow({ items, currency, title = "Dove sta il t
   const pieSummary = tr("Composizione del patrimonio: {0}.", { 0: pieItems.map((item) => `${tr(item.label)} ${percent(item.share, formattingLocale)}`).join(", ") });
 
   return (
-    <Card className={className}>
+    <Card className={cn("@container", className)}>
       <CardHeader className="gap-1">
         <CardTitle className={SECTION_TITLE}>{tr(title)}</CardTitle>
         {investedShare !== null && !showPie ? <p className="text-sm text-foreground">{investedSentence(investedShare, formattingLocale, tr)}</p> : null}
@@ -146,7 +146,7 @@ export function NetWorthCompositionRow({ items, currency, title = "Dove sta il t
                     {assetCount > 1 && !item.isLiability ? (
                       <>
                         {` · ${percent(item.share, formattingLocale)}`}
-                        <span className="hidden sm:inline">{" "}{tr("del totale")}</span>
+                        <span className="hidden @2xl:inline">{" "}{tr("del totale")}</span>
                       </>
                     ) : null}
                   </span>
@@ -158,7 +158,7 @@ export function NetWorthCompositionRow({ items, currency, title = "Dove sta il t
                       {item.highlight.amount < 0 ? "−" : "+"}
                       {format(Math.abs(item.highlight.amount))}
                       {item.highlight.ratio !== null ? ` (${signedPercent(item.highlight.ratio)})` : ""}{" "}
-                      <span className="hidden text-muted-foreground sm:inline">{tr(item.highlight.label)}</span>
+                      <span className="hidden text-muted-foreground @2xl:inline">{tr(item.highlight.label)}</span>
                     </span>
                   ) : null}
                 </span>

@@ -117,6 +117,9 @@
   --brand-navy: #0b1c2a;
   --on-brand-navy: #f4f6f7;
   --on-brand-navy-2: #a1a1aa;
+  /* Cash in the net worth chart: a lighter blue than investments (`--primary`). */
+  --asset-cash: #2ea3c4;
+  --asset-cash: #8ecae6;
   --sun: #ffb703;
   --sun-hover: #d99500;
   --on-sun: #18181b;
@@ -415,20 +418,6 @@
 :root[data-privacy="hidden"] :is(.recharts-wrapper, [data-amount-chart]) {
   filter: blur(10px);
   pointer-events: none;
-}
-
-/* Panoramica: la curva del mese si disegna una volta all'apertura, solo se l'utente non ha chiesto meno animazioni. */
-@media (prefers-reduced-motion: no-preference) {
-  .month-pace-line {
-    stroke-dasharray: 1;
-    stroke-dashoffset: 1;
-    animation: month-pace-draw 900ms cubic-bezier(0.16, 1, 0.3, 1) 150ms forwards;
-  }
-}
-@keyframes month-pace-draw {
-  to {
-    stroke-dashoffset: 0;
-  }
 }
 
 /* Text shown while an operation is in progress (TextShimmer component): flat secondary text that breathes in opacity,

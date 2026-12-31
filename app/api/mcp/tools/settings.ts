@@ -29,7 +29,7 @@ export const settingsTools: AppTool[] = [
   writeTool({
     name: "update_settings",
     title: "Change preferences",
-    description: "Changes name, country, language, currency, start page or hidden amounts. Changing the currency does not convert the amounts already saved.",
+    description: "Changes name, country, language, currency, start page, hidden amounts or the sections of the overview page. Changing the currency does not convert the amounts already saved.",
     input: z.object(updateUserSettingsSchema.shape),
     run: (body, { call }) => call({ handler: updateSettings, method: "PATCH", path: "/api/user/settings", body }),
   }),

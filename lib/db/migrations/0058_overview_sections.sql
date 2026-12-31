@@ -1,0 +1,1 @@
+ALTER TABLE "auth_user" ADD COLUMN "overview_sections" text[];

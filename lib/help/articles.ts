@@ -156,10 +156,18 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     keywords: ["fondo pensione", "previdenza", "tfr", "pension"],
   },
   {
+    id: "personalizza-panoramica",
+    question: "Come scelgo cosa vedere nella Panoramica?",
+    answer:
+      "Nella Panoramica tocca «Personalizza»: accendi le sezioni che ti servono, spegni le altre e spostale con le frecce. Il grafico del patrimonio resta sempre. La scelta vale su tutti i tuoi dispositivi.",
+    href: "/panoramica?personalizza=1",
+    keywords: ["personalizza", "panoramica", "sezioni", "pagina iniziale", "barra laterale", "scadenze", "watchlist", "customise", "customize", "overview", "anpassen", "übersicht"],
+  },
+  {
     id: "nascondi-importi",
     question: "Come nascondo gli importi?",
     answer:
-      "Sul computer apri il menu del tuo account in fondo alla barra laterale e scegli «Nascondi gli importi»; sul telefono lo trovi in «Altro». Utile quando mostri lo schermo a qualcuno.",
+      "Sul computer tocca l'occhio in fondo alla barra laterale, accanto al tuo nome; sul telefono trovi «Nascondi gli importi» in «Altro». Utile quando mostri lo schermo a qualcuno.",
     keywords: ["nascondere", "importi", "privacy", "cifre", "hide", "ausblenden"],
   },
   {

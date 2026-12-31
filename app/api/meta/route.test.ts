@@ -63,9 +63,11 @@ describe("GET /api/whats-new", () => {
     const now = new Date(`${newest!.date}T12:00:00Z`);
     const it = buildWhatsNew({ language: "it", productCountry: "IT", dismissed: [], now });
     expect(it.current?.id).toBe(newest!.id);
-    expect(buildWhatsNew({ language: "it", productCountry: "IT", dismissed: [newest!.id], now }).current?.id).toBe(older!.id);
+    // The older checks run on the day of the older entry: a long gap between entries must not make it stale.
+    const olderDay = new Date(`${older!.date}T12:00:00Z`);
+    expect(buildWhatsNew({ language: "it", productCountry: "IT", dismissed: [newest!.id], now: olderDay }).current?.id).toBe(older!.id);
     // Goals are available in every country since #465.
-    expect(buildWhatsNew({ language: "en", productCountry: "DE", dismissed: [], now }).entries.map((e) => e.id)).toContain("obiettivi-di-risparmio");
+    expect(buildWhatsNew({ language: "en", productCountry: "DE", dismissed: [], now: olderDay }).entries.map((e) => e.id)).toContain("obiettivi-di-risparmio");
     expect(buildWhatsNew({ language: "it", productCountry: "IT", dismissed: [], now: new Date("2030-01-01") })).toMatchObject({ entries: [], current: null });
   });
 });

@@ -18,7 +18,7 @@ export type { GoalDetailProps } from "./goal-detail";
 export { GoalFormDialog } from "./goal-form-dialog";
 export type { GoalFormDialogProps } from "./goal-form-dialog";
 export type { GoalFormStep } from "./goal-form-state";
-export { GoalsPanoramicaSection, closestGoals, GOALS_INVITE_DISMISSED_KEY } from "./goals-panoramica-section";
+export { GoalsPanoramicaSection, closestGoals } from "./goals-panoramica-section";
 export type { GoalsPanoramicaSectionProps } from "./goals-panoramica-section";
 export { GoalRow } from "./goal-row";
 export type { GoalRowProps } from "./goal-row";

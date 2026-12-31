@@ -67,7 +67,6 @@ interface InnerShellProps {
   topbarLeading?: (fallback: React.ReactNode) => React.ReactNode;
   contentHeader?: React.ReactNode;
   activeHref?: string;
-  sidebarExtra?: React.ReactNode;
   navBadges?: Record<string, NavBadge>;
   onOpenSupport?: () => void;
   addAction?: ShellAction;
@@ -75,7 +74,7 @@ interface InnerShellProps {
   searchAction?: ShellAction;
 }
 
-function InnerShell({ children, activeHref, sidebarExtra, navBadges, onOpenSupport, topbarLeading, contentHeader, addAction, searchAction }: InnerShellProps) {
+function InnerShell({ children, activeHref, navBadges, onOpenSupport, topbarLeading, contentHeader, addAction, searchAction }: InnerShellProps) {
   const { t: tr } = useLocalization();
   const { productCountry } = useLocalization();
   const navigation = withCountryLocks(NAV_ITEMS, productCountry);
@@ -138,7 +137,7 @@ function InnerShell({ children, activeHref, sidebarExtra, navBadges, onOpenSuppo
             // via il token `collapsed` del context.
           )}
         >
-          <AppSidebar activeHref={activeHref} badges={navBadges} extra={sidebarExtra} onOpenSupport={onOpenSupport} addAction={addAction} />
+          <AppSidebar activeHref={activeHref} badges={navBadges} onOpenSupport={onOpenSupport} addAction={addAction} />
         </div>
 
         {/* ── Contenuto principale ── */}
@@ -147,8 +146,8 @@ function InnerShell({ children, activeHref, sidebarExtra, navBadges, onOpenSuppo
           className={cn(
             // Unico contenitore che scorre: mai di lato (un elemento che sborda non deve aprire una seconda barra).
             "flex-1 overflow-x-hidden overflow-y-auto",
-            // Transizione coordinata con la sidebar per un resize fluido.
-            "transition-[margin] duration-300 ease-in-out"
+            // A side panel of the page (Panoramica › «Personalizza») sets `--page-panel` and takes its width from here.
+            "lg:mr-[var(--page-panel,0px)] transition-[margin] duration-300 ease-in-out motion-reduce:transition-none"
           )}
           // Accessibilità: link "skip to content" può puntare qui.
           tabIndex={-1}
@@ -181,7 +180,7 @@ function InnerShell({ children, activeHref, sidebarExtra, navBadges, onOpenSuppo
           items={navigation.filter((i) => !bottomHrefs.includes(i.href))}
           activeHref={activeHref}
           badges={navBadges}
-          extra={sidebarExtra}
+         
           search={searchAction ? { label: searchAction.label, icon: searchAction.icon, onOpen: (anchor) => searchAction.onClick(anchor, "more-menu") } : undefined}
           onAction={(target) => track("more_menu_clicked", { target })}
         />
@@ -219,7 +218,7 @@ function InnerShell({ children, activeHref, sidebarExtra, navBadges, onOpenSuppo
             activeHref={activeHref}
             onClose={closeMobile}
             badges={navBadges}
-            extra={sidebarExtra}
+           
             addAction={addAction}
           />
         </div>
@@ -237,8 +236,6 @@ interface AppShellProps {
   children: React.ReactNode;
   /** Href della voce attiva. Propagato alla sidebar per evidenziare il link corrente. */
   activeHref?: string;
-  /** Contenuto extra sotto le voci della sidebar (desktop e drawer mobile). */
-  sidebarExtra?: React.ReactNode;
   /** Sottovoci con contatore sotto le voci della sidebar, per `href` della voce padre. */
   navBadges?: Record<string, NavBadge>;
   /** Apre il foglio «Scrivici»: mostra il pulsante in sidebar e nella barra in alto su telefono. */
@@ -257,10 +254,10 @@ interface AppShellProps {
  * Shell applicazione. Wrappa il `SidebarProvider` e compone tutti i layer
  * di navigazione. Va usato come wrapper in `app/layout.tsx`.
  */
-export function AppShell({ children, activeHref, sidebarExtra, navBadges, onOpenSupport, topbarLeading, contentHeader, addAction, searchAction }: AppShellProps) {
+export function AppShell({ children, activeHref, navBadges, onOpenSupport, topbarLeading, contentHeader, addAction, searchAction }: AppShellProps) {
   return (
     <SidebarProvider>
-      <InnerShell activeHref={activeHref} sidebarExtra={sidebarExtra} navBadges={navBadges} onOpenSupport={onOpenSupport} topbarLeading={topbarLeading} contentHeader={contentHeader} addAction={addAction} searchAction={searchAction}>
+      <InnerShell activeHref={activeHref} navBadges={navBadges} onOpenSupport={onOpenSupport} topbarLeading={topbarLeading} contentHeader={contentHeader} addAction={addAction} searchAction={searchAction}>
         {children}
       </InnerShell>
     </SidebarProvider>

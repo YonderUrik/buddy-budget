@@ -6,10 +6,12 @@
 
 export { NetWorthPeriodSelector } from "./net-worth-period-selector";
 export type { NetWorthPeriodSelectorProps } from "./net-worth-period-selector";
-export { NetWorthChartCard } from "./net-worth-chart-card";
+export { NetWorthChartCard, PERIOD_CHANGE_LABELS } from "./net-worth-chart-card";
 export type { NetWorthChartCardProps } from "./net-worth-chart-card";
-export { NetWorthChartTooltip } from "./net-worth-chart-tooltip";
-export type { NetWorthChartTooltipProps } from "./net-worth-chart-tooltip";
+export { NetWorthLineChart } from "./net-worth-line-chart";
+export type { NetWorthChartView, NetWorthLineChartProps } from "./net-worth-line-chart";
+export { buildNetWorthLines, NET_KEY } from "./net-worth-lines";
+export type { NetWorthLine } from "./net-worth-lines";
 export { NetWorthCompositionRow } from "./net-worth-composition-row";
 export type { NetWorthCompositionRowProps } from "./net-worth-composition-row";
 export { buildCompositionItems, computeInvestedShare, marginLoansFromBrokerCash, MARGIN_LOAN_LABEL, MARKET_HIGHLIGHT_LABEL } from "./net-worth-composition-row.utils";

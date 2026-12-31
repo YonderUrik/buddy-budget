@@ -386,6 +386,13 @@
       "when": 1798467441912,
       "tag": "0057_ibkr_flex_and_statement_cash",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1798735396530,
+      "tag": "0058_overview_sections",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,7 @@
 import type { CategoryType } from "@/lib/categories/groups";
 import type { InvestmentTransactionType } from "@/lib/db/schema/investments";
 import type { SupportedCurrency } from "@/lib/validation/currency";
-import type { SidebarModuleId } from "@/lib/sidebar/modules";
+import type { OverviewSectionId } from "@/lib/overview/sections";
 import type { ReportErrorArea, ReportSource } from "@/lib/support/constants";
 import type { GoalKind } from "@/lib/goals/constants";
 import type { Attribution } from "./attribution";
@@ -259,10 +259,16 @@ export interface ProductEvents {
   investments_import_file_read: { provider: string; chosen: boolean };
   /** `from`: dove si è cliccato per aprire la categorizzazione dall'avviso in Panoramica. */
   attention_link_clicked: { from: "home" };
-  /** Clic su una voce della legenda del patrimonio netto per mostrarla o nasconderla; `visible`: lo stato dopo il clic. */
-  net_worth_class_toggled: { assetClass: "liquidita" | "investimenti" | "previdenza" | "altro"; visible: boolean };
-  /** Clic su una tessera della Panoramica; `tile`: quale (mese, scadenze, investimenti, obiettivi). */
-  overview_tile_clicked: { tile: "mese" | "scadenze" | "investimenti" | "obiettivi" };
+  /** View of the Panoramica chart changed: one line per type or the net worth alone. */
+  net_worth_view_changed: { view: "tipo" | "totale" };
+  /** Link followed from a section of the Panoramica. */
+  overview_section_clicked: { section: OverviewSectionId };
+  /** «Personalizza» opened in the Panoramica; `from`: the page button or a link (news item, Impostazioni). */
+  overview_customise_opened: { from: "pagina" | "link" };
+  /** A section of the Panoramica added, removed or moved and saved on the account; `count`: sections on the page afterwards. */
+  overview_section_changed: { section: OverviewSectionId; action: "aggiunta" | "tolta" | "spostata"; count: number };
+  /** Panoramica put back to the default sections. */
+  overview_sections_reset: undefined;
   /** `context`: onboarding (nuovo account) o aggiornamento (nuova versione dei documenti per un utente esistente). */
   terms_accepted: { context: "onboarding" | "aggiornamento" };
   /** Clic su una richiesta privacy (apre la bozza di email al titolare); `type`: quale diritto. */
@@ -311,10 +317,8 @@ export interface ProductEvents {
   analytics_reading_toggled: { tab: string; state: "aperta" | "chiusa" };
   /** Popup di una parola o cifra sottolineata aperto; `term`: quale voce del glossario. */
   analytics_term_opened: { term: string };
-  /** Modulo della barra laterale acceso o spento dalle Impostazioni (`barra_in_basso`: la navigazione mobile). */
-  sidebar_module_toggled: { module: SidebarModuleId | "barra_in_basso"; enabled: boolean };
-  /** Clic su un elemento dei moduli della barra laterale (scadenza o obiettivo FIRE). */
-  sidebar_module_clicked: { module: "scadenze" | "fire" };
+  /** Bottom bar of the phone turned on or off from Impostazioni. */
+  bottom_nav_toggled: { enabled: boolean };
   /** «Aggiungi» opened from the bottom bar, the sidebar or its keyboard shortcut; `area`: the part of the app the user was on. */
   quick_add_opened: { source: QuickAddSource; area: QuickAddArea };
   /** Something picked in «Aggiungi»; `here`: it belongs to the section the user was on. The form's own events follow. */
@@ -336,7 +340,7 @@ export interface ProductEvents {
   /** Tocco su una scheda della barra in basso su mobile. */
   bottom_nav_clicked: { tab: "panoramica" | "liquidita" | "investimenti" | "debiti" | "altro" };
   /** Menu «Altro» a tutto schermo (mobile): cosa è stato toccato. */
-  amounts_hidden_toggled: { enabled: boolean; source: "menu_utente" };
+  amounts_hidden_toggled: { enabled: boolean; source: "menu_utente" | "sidebar" };
   theme_changed: { choice: "chiaro" | "scuro" | "sistema"; source: "menu_utente" };
   /** Interface language chosen from the sign-in footer (cookie) or from Impostazioni (account). Onboarding is counted by `onboarding_completed`. */
   language_changed: { from: "login" | "settings"; language: Language };
@@ -345,7 +349,7 @@ export interface ProductEvents {
   /** A section the user's country does not have yet was tapped (menu entry marked «Presto nel tuo paese»): how many people want it there. */
   country_feature_requested: { section: "pensione"; country: "DE" | "OTHER" };
   settings_group_opened: { group: "account" | "aspetto" | "notifiche" | "privacy" | "pericolo" };
-  more_menu_clicked: { target: "sezione" | "impostazioni" | "aiuto" | "importi" | "esci" | "informativa" | "quadro" };
+  more_menu_clicked: { target: "sezione" | "impostazioni" | "aiuto" | "importi" | "esci" | "informativa" };
   /** Interruttore di un tipo di email (riepilogo, avvisi budget/scadenze) in Impostazioni → Notifiche. */
   notifications_toggled: { kind: "digest" | "budget" | "deadlines" | "goals"; enabled: boolean };
   /** Consenso alle proposte dell'assistente in Impostazioni. */

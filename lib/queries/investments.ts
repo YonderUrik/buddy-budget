@@ -52,8 +52,11 @@ function useInvalidateInvestments() {
   };
 }
 
-/** Operazioni, strumenti, prezzi e cambi dell'utente per il periodo del grafico. */
-export function useInvestmentsOverviewQuery(period: NetWorthPeriod) {
+/**
+ * The user's operations, instruments, prices and rates for the chart period. `keepPrevious` serves the last period's
+ * data (`isPlaceholderData`) while the new one loads, for screens where today's figures must not blink.
+ */
+export function useInvestmentsOverviewQuery(period: NetWorthPeriod, options: { keepPrevious?: boolean } = {}) {
   const { productCountry } = useLocalization();
   return useQuery({
     queryKey: [...INVESTMENTS_QUERY_KEY, "overview", period, productCountry],
@@ -62,6 +65,7 @@ export function useInvestmentsOverviewQuery(period: NetWorthPeriod) {
       if (!response.ok) throw new Error(pageText("Impossibile caricare gli investimenti"));
       return response.json();
     },
+    placeholderData: options.keepPrevious ? (previous) => previous : undefined,
   });
 }
 
